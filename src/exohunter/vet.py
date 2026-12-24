@@ -11,7 +11,7 @@ import numpy as np
 from exohunter.config import load_config
 from exohunter.download import LightCurve, Star
 from exohunter.fit import G_SUN, Fit, derived_samples
-from exohunter.search import Signal, correlated_noise, in_transit
+from exohunter.search import Signal, correlated_noise, in_transit, phase_days
 
 PASS, UNCLEAR, FAIL = "passed", "unclear", "failed"
 
@@ -40,12 +40,17 @@ def check_odd_even(curve: LightCurve, signal: Signal) -> Check:
     """
     name = "odd/even depth"
     settings = load_config()["vet"]
-    core = in_transit(curve.time, signal.period, signal.t0, signal.duration, 0.6)
-    odd = np.round((curve.time - signal.t0) / signal.period).astype(int) % 2 == 1
+    days = phase_days(curve.time, signal.period, signal.t0)
+    epoch = np.round((curve.time - signal.t0 - days) / signal.period).astype(int)
+    core = np.abs(days) < 0.3 * signal.duration
+    numbers, counts = np.unique(epoch[core], return_counts=True)
+    # Use complete transits only: a transit cut by a gap has a wrong depth.
+    whole = numbers[counts >= 0.7 * counts.max()] if len(counts) else numbers
+    core &= np.isin(epoch, whole)
     noise = _noise(curve, signal)
-    groups = [curve.flux[core & odd], curve.flux[core & ~odd]]
+    groups = [curve.flux[core & (epoch % 2 == odd)] for odd in (1, 0)]
     if min(len(g) for g in groups) < 5:
-        return Check(name, UNCLEAR, "too few odd or even transits")
+        return Check(name, UNCLEAR, "no complete odd or no complete even transit")
     depths = [1 - g.mean() for g in groups]
     error = noise * np.sqrt(sum(1 / len(g) for g in groups))
     difference = abs(depths[0] - depths[1])

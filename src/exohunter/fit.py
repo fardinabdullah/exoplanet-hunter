@@ -84,6 +84,37 @@ def scaled_orbit(
     return np.sqrt(chord / np.sin(np.pi * duration / period) ** 2 + b**2)
 
 
+def stellar_density(period: np.ndarray, a: np.ndarray) -> np.ndarray:
+    """Return the star's density, in Sun units, from Kepler's third law.
+
+    (a / R)^3 = G M P^2 / (4 pi^2 R^3), and M / R^3 is the density.
+    """
+    return 4 * np.pi**2 * a**3 / (G_SUN * period**2)
+
+
+def density_prior(star: Star | None) -> tuple[float, float] | None:
+    """Return ln(density) of the star and its uncertainty, or None if unknown.
+
+    ``density_scatter`` is added because a slightly oval orbit changes the
+    density that a circular model finds.
+    """
+    if star is None or not (np.isfinite(star.mass) and np.isfinite(star.radius)):
+        return None
+    mass_err = star.mass_err if np.isfinite(star.mass_err) else 0.1 * star.mass
+    radius_err = star.radius_err if np.isfinite(star.radius_err) else 0.1 * star.radius
+    error = np.hypot(mass_err / star.mass, 3 * radius_err / star.radius)
+    scatter = load_config()["fit"]["density_scatter"]
+    return float(np.log(star.mass / star.radius**3)), float(np.hypot(error, scatter))
+
+
+def density_pull(theta: np.ndarray, prior: tuple[float, float] | None) -> float:
+    """Return how many sigmas the implied density is from the star's density."""
+    if prior is None:
+        return 0.0
+    a = scaled_orbit(theta[1], theta[2], theta[3], np.exp(theta[4]))
+    return float((np.log(stellar_density(theta[1], a)) - prior[0]) / prior[1])
+
+
 class TransitModel:
     """A fast transit model for a circular orbit.
 
@@ -150,21 +181,25 @@ def first_guess(signal: Signal) -> np.ndarray:
     return np.array([signal.t0, signal.period, rp, 0.3, ln_dur, 0.3, 0.3, 1.0])
 
 
-def quick_fit(curve: LightCurve, signal: Signal, draws: int = 2000) -> Fit:
+def quick_fit(
+    curve: LightCurve, signal: Signal, star: Star | None = None, draws: int = 2000
+) -> Fit:
     """Fit by least squares in a few seconds, with approximate uncertainties.
 
     Several impact parameters are tried, because this fit can stop in a local
     minimum. The uncertainties assume a simple, symmetric (Gaussian) shape.
     """
     data = select_data(curve, signal)
-    model = TransitModel(data.half_width)
+    model, prior = TransitModel(data.half_width), density_prior(star)
     guess = first_guess(signal)
     scale = np.array([0.01, 0.01 * signal.duration, 0.01, 0.2, 0.05, 0.2, 0.2, 1e-4])
 
     def residual(theta: np.ndarray) -> np.ndarray:
         chi = (data.flux - model(theta, data.time)) / data.error
         # Weak pull towards typical limb darkening, which small planets need.
-        return np.append(chi, (theta[5:7] - 0.3) / 0.3)
+        return np.concatenate(
+            [chi, (theta[5:7] - 0.3) / 0.3, [density_pull(theta, prior)]]
+        )
 
     span = np.ptp(data.time)
     low, high = LOW.copy(), HIGH.copy()
@@ -192,23 +227,29 @@ def quick_fit(curve: LightCurve, signal: Signal, draws: int = 2000) -> Fit:
     return Fit(samples, best.x, data, 0, np.nan, np.nan, True, "least squares")
 
 
-def run_mcmc(curve: LightCurve, signal: Signal, max_steps: int | None = None) -> Fit:
+def run_mcmc(
+    curve: LightCurve,
+    signal: Signal,
+    star: Star | None = None,
+    max_steps: int | None = None,
+) -> Fit:
     """Fit with MCMC and return samples of every parameter.
 
     The chain grows in chunks until it is ``min_autocorr_times`` longer than its
     own memory (the autocorrelation time), which is our convergence test.
     """
     settings = load_config()["fit"]
-    start = quick_fit(curve, signal)
+    start = quick_fit(curve, signal, star)
+    prior = density_prior(star)
     data, model = start.data, TransitModel(start.data.half_width)
     limit = max_steps or settings["max_steps"]
 
     def log_probability(theta: np.ndarray) -> float:
-        # Flat priors inside the bounds, so only the likelihood is left.
+        # Priors: flat inside the bounds, plus the star's known density.
         if not in_bounds(theta):
             return -np.inf
         chi = (data.flux - model(theta, data.time)) / data.error
-        return -0.5 * float(chi @ chi)
+        return -0.5 * (float(chi @ chi) + density_pull(theta, prior) ** 2)
 
     rng = np.random.default_rng(settings["seed"])
     walkers = start.samples[rng.integers(len(start.samples), size=settings["walkers"])]
@@ -266,6 +307,5 @@ def derived_samples(fit: Fit, star: Star) -> dict[str, np.ndarray]:
         "duration_hours": np.exp(ln_dur) * 24,
         "radius_earth": rp * star_radius * SUN_IN_EARTHS,
         "orbit_au": a * star_radius * SUN_IN_AU,
-        # Kepler's third law: (a / R)^3 = G M P^2 / (4 pi^2 R^3).
-        "star_density_sun": 4 * np.pi**2 * a**3 / (G_SUN * period**2),
+        "star_density_sun": stellar_density(period, a),
     }

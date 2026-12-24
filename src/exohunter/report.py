@@ -62,7 +62,7 @@ def analyse(raw: LightCurve, star: Star, mcmc: bool = False) -> StarResult:
     for signal in signals:
         others = [s for s in signals if s is not signal]
         curve = cleaned.curve.select(~transit_mask(cleaned.curve, others, width))
-        fit = (run_mcmc if mcmc else quick_fit)(curve, signal)
+        fit = (run_mcmc if mcmc else quick_fit)(curve, signal, star)
         values = {k: summarise(v) for k, v in derived_samples(fit, star).items()}
         checks = vet(curve, signal, fit, star)
         planets.append(PlanetResult(signal, curve, fit, values, checks))

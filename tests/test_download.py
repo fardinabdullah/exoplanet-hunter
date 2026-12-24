@@ -56,3 +56,17 @@ def test_join_and_select():
     both = download.join([make_curve(3, 1), make_curve(2, 2)])
     assert len(both) == 5
     assert len(both.select(both.sector == 2)) == 2
+
+
+@pytest.mark.parametrize(
+    ("sectors", "expected"),
+    [
+        ([1, 2, 3, 4], [1, 2, 3]),
+        ([2, 29, 30, 69], [29, 30]),
+        ([2, 29, 69], [2]),
+        ([1, 4, 8, 11, 12, 13], [11, 12, 13]),
+        ([], []),
+    ],
+)
+def test_sectors_close_in_time_are_chosen(sectors, expected):
+    assert download.choose_sectors(sectors, 3, 8) == expected

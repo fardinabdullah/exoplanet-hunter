@@ -16,7 +16,7 @@ dist/
 # Secrets and editor/OS files
 .env
 .streamlit/secrets.toml
-.claude/settings.local.json
+.claude/
 .vscode/
 .idea/
 Thumbs.db

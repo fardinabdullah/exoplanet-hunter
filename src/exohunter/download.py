@@ -31,7 +31,7 @@ PLANET_COLUMNS = (
     "pl_name,hostname,tic_id,pl_orbper,pl_orbpererr1,pl_orbpererr2,"
     "pl_rade,pl_radeerr1,pl_radeerr2,pl_ratror,pl_ratrorerr1,pl_ratrorerr2,"
     "pl_ratdor,pl_ratdorerr1,pl_ratdorerr2,pl_imppar,pl_trandur,pl_trandep,"
-    "pl_tranmid,st_rad,st_mass,st_teff,sy_tmag"
+    "pl_tranmid,tran_flag,st_rad,st_mass,st_teff,sy_tmag"
 )
 
 
@@ -258,13 +258,31 @@ def join(curves: list[LightCurve]) -> LightCurve:
     )
 
 
+def choose_sectors(sectors: list[int], count: int, max_span: int) -> list[int]:
+    """Choose up to ``count`` sectors that are close together in time.
+
+    Sectors years apart need a very fine and slow period search, so all chosen
+    sectors lie within ``max_span`` sector numbers. More sectors are better, then
+    a shorter span, then earlier ones.
+    """
+    for size in range(min(count, len(sectors)), 0, -1):
+        groups = [sectors[i : i + size] for i in range(len(sectors) - size + 1)]
+        best = min(groups, key=lambda g: (g[-1] - g[0], g[0]))
+        if best[-1] - best[0] <= max_span:
+            return best
+    return []
+
+
 def get_light_curve(tic_id: int, max_sectors: int | None = None) -> LightCurve:
-    """Download and join the first ``max_sectors`` sectors of a star."""
+    """Download and join up to ``max_sectors`` sectors that are close in time."""
     available = find_light_curves(tic_id)
     if not available:
         raise ValueError(f"TIC {tic_id} has no 2-minute SPOC light curve.")
-    chosen = available[: max_sectors or _settings()["max_sectors"]]
-    return join([read_light_curve(_download_file(item["uri"])) for item in chosen])
+    settings = _settings()
+    uris = {item["sector"]: item["uri"] for item in available}
+    count = max_sectors or settings["max_sectors"]
+    chosen = choose_sectors(sorted(uris), count, settings["max_sector_span"])
+    return join([read_light_curve(_download_file(uris[s])) for s in chosen])
 
 
 def get_published_planets(tic_id: int) -> list[dict[str, Any]]:

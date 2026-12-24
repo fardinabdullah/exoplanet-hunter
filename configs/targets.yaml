@@ -8,3 +8,25 @@ first_target:
 multi_planet_target:
   name: TOI-270
   tic_id: 259377017
+
+# Confirmed planet hosts for validation. The list was fixed before looking at any
+# result, and every star is reported, including the failures.
+validation:
+  - WASP-62      # hot Jupiters
+  - WASP-18
+  - WASP-121
+  - WASP-100
+  - WASP-126
+  - HD 209458
+  - HD 189733    # active star
+  - WASP-8       # 8-day orbit
+  - LTT 9779     # Neptune-size planets
+  - TOI-132
+  - HD 219666
+  - GJ 436
+  - pi Men       # small planets
+  - TOI-270
+  - L 98-59
+  - GJ 357
+  - GJ 1132
+  - TOI-700      # long periods, habitable-zone planet

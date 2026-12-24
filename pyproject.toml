@@ -47,6 +47,7 @@ convention = "numpy"
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["ANN", "D"]
 "notebooks/*" = ["ANN", "D"]
+"app/*" = ["E402"]  # the package path is set before the imports
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

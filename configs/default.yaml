@@ -2,6 +2,7 @@
 download:
   exptime_seconds: 120   # 2-minute cadence SPOC light curves only
   max_sectors: 3         # sectors used per star (each is about 27 days)
+  max_sector_span: 8     # chosen sectors must lie within this many sector numbers
   cache_dir: data
   timeout_seconds: 60
 
@@ -26,6 +27,7 @@ search:
 
 fit:
   window_durations: 1.5   # fit data within this many durations of mid-transit
+  density_scatter: 0.3    # looseness of the star-density prior, in ln(density)
   walkers: 32
   chunk_steps: 500        # run in pieces of this size and check convergence
   max_steps: 6000
@@ -42,3 +44,17 @@ vet:
   grazing_probability: [0.1, 0.9]    # unclear above the first, fail above the second
   duration_ratio: [0.3, 1.25, 1.6]   # observed / longest expected duration
   max_radius_earth: 25.0       # about 2.2 Jupiters; larger is probably a star
+
+validate:
+  period_tolerance: 0.01   # relative difference allowed for a match
+  output: results/validation.csv
+
+inject:
+  stars: [WASP-62, TOI-270]   # an F star and a small M star, 3 sectors each
+  radius_edges: [1, 1.5, 2, 3, 4, 6, 10]   # Earth radii
+  period_edges: [1, 2, 4, 8, 16, 30]       # days
+  per_cell: 12                # fake planets in each cell of the heatmap
+  max_impact: 0.9
+  seed: 7
+  output: results/injection_recovery.csv
+  false_alarm_output: results/false_alarms.csv

@@ -7,11 +7,13 @@ from exohunter.fit import (
     NAMES,
     Fit,
     TransitModel,
+    density_prior,
     derived_samples,
     in_bounds,
     quick_fit,
     run_mcmc,
     scaled_orbit,
+    stellar_density,
     summarise,
     transit_depth,
 )
@@ -100,3 +102,15 @@ def test_star_uncertainty_is_added_to_the_planet_radius(transit):
         return summarise(derived_samples(fit, star)["radius_earth"])[1]
 
     assert error(0.1) > 3 * error(0.0)
+
+
+def test_star_density_helps_only_when_it_is_known(transit):
+    a = scaled_orbit(TRUTH[1], TRUTH[2], TRUTH[3], np.exp(TRUTH[4]))
+    density = stellar_density(TRUTH[1], a)
+    star = Star(0, 9, 5800, 100, 1.0, 0.02, density, 0.05 * density)
+    free, helped = quick_fit(*transit), quick_fit(*transit, star)
+    assert summarise(helped.samples[:, 3])[1] < summarise(free.samples[:, 3])[1]
+    check(helped)
+    unknown = Star(0, 9, 5800, 100, np.nan, np.nan, np.nan, np.nan)
+    assert density_prior(unknown) is None
+    np.testing.assert_allclose(quick_fit(*transit, unknown).best, free.best)

@@ -103,3 +103,13 @@ def test_whole_pipeline_on_a_fake_star():
     planet = result.planets[0]
     assert planet.values["period_days"][0] == pytest.approx(3.0, abs=0.002)
     assert "Earth's size" in describe(planet) or "Probably not" in describe(planet)
+
+
+def test_transit_cut_by_a_gap_is_not_compared():
+    curve = fake_curve([DIP], minutes=2)
+    days = (curve.time - 1.5 + 1.5) % 3 - 1.5
+    even = np.round((curve.time - 1.5) / 3).astype(int) % 2 == 0
+    gap = even & (days > -0.04) & (days < 0.5)
+    check = check_odd_even(curve.select(~gap), SIGNAL)
+    assert check.status == UNCLEAR
+    assert "complete" in check.detail

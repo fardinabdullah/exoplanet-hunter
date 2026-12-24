@@ -5,6 +5,7 @@ from pathlib import Path
 import corner
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
@@ -209,7 +210,7 @@ def plot_fit(fit: Fit, title: str) -> Figure:
     spread = 3 * robust_sigma(residual)
     top.set(title=title, ylabel="Flux change (ppm)")
     top.set_ylim(curve.min() - spread, spread)
-    top.legend(loc="lower right", bbox_to_anchor=(1, 1), ncols=3)
+    top.legend(loc="lower left", fontsize=8)
 
     centre, mean, error = binned(x, residual, edges)
     bottom.axhline(0, color=INK, lw=1.2)
@@ -256,4 +257,88 @@ def plot_corner(fit: Fit, star: Star) -> Figure:
     for ax in figure.axes:
         ax.grid(False)
         ax.tick_params(labelsize=7)
+    return figure
+
+
+def plot_validation(table: pd.DataFrame) -> Figure:
+    """Compare our periods and radii with the published ones.
+
+    The upper panels show the values, the lower panels the differences.
+    """
+    found = table[table["status"] == "found"]
+    figure, axes = new_figure(
+        2, 2, (9.5, 6.5), sharex="col", gridspec_kw={"height_ratios": [2.2, 1]}
+    )
+    names = {"period": "Period (days)", "radius": "Radius (Earths)"}
+    for column, (key, label) in enumerate(names.items()):
+        top, bottom = axes[:, column]
+        x, y = found[f"{key}_published"], found[key]
+        x_err = found[f"{key}_published_err"].fillna(0)
+        y_err = found[f"{key}_err"]
+        ends = np.array([x.min() * 0.75, x.max() * 1.35])
+        top.plot(ends, ends, color=MUTED, lw=1, label="perfect agreement")
+        options = {"fmt": "o", "ms": 6, "color": BLUE, "mec": "white", "lw": 1.3}
+        top.errorbar(x, y, y_err, x_err, **options, label="planet")
+        top.set(
+            xscale="log",
+            yscale="log",
+            ylabel=f"This work: {label[0].lower()}{label[1:]}",
+        )
+        top.set(title=label)
+        bottom.axhline(0, color=MUTED, lw=1)
+        if key == "period":
+            scale, unit = 86400, "seconds"
+        else:
+            scale, unit = 100 / x, "%"
+        error = np.hypot(x_err, y_err) if key == "radius" else y_err
+        bottom.errorbar(x, (y - x) * scale, error * scale, **options)
+        bottom.set(
+            xlabel=f"Published {label[0].lower()}{label[1:]}",
+            ylabel=f"Difference ({unit})",
+        )
+        for axis in (top.xaxis, top.yaxis, bottom.xaxis):
+            axis.set_major_formatter("{x:g}")
+        ticks = [1, 2, 5, 10, 20]
+        for ax in (top, bottom):
+            ax.set_xticks(ticks)
+            ax.minorticks_off()
+        top.set_yticks(ticks)
+        top.set(xlim=ends, ylim=ends)
+    axes[0, 0].legend(loc="upper left")
+    return figure
+
+
+def completeness(
+    table: pd.DataFrame, radius_edges: list[float], period_edges: list[float]
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return the recovered fraction and the count in each radius-period cell."""
+    bins = [np.array(radius_edges, float), np.array(period_edges, float)]
+    good = table[table["recovered"].astype(bool)]
+    total = np.histogram2d(table["radius"], table["period"], bins)[0]
+    hits = np.histogram2d(good["radius"], good["period"], bins)[0]
+    with np.errstate(invalid="ignore"):
+        return hits / total, total
+
+
+def plot_completeness(
+    table: pd.DataFrame, radius_edges: list[float], period_edges: list[float]
+) -> Figure:
+    """Draw one heatmap of the recovered fraction for each star."""
+    stars = list(dict.fromkeys(table["star"]))
+    figure, axes = new_figure(1, len(stars), (4.8 * len(stars), 4.2), sharey=True)
+    for ax, star in zip(axes[0], stars, strict=True):
+        part = table[table["star"] == star]
+        fraction, _ = completeness(part, radius_edges, period_edges)
+        image = ax.imshow(
+            fraction, origin="lower", cmap="Blues", vmin=0, vmax=1, aspect="auto"
+        )
+        for (row, column), value in np.ndenumerate(fraction):
+            color = "white" if value > 0.55 else INK
+            ax.text(column, row, f"{value:.0%}", ha="center", va="center", color=color)
+        ax.grid(False)
+        ax.set_xticks(np.arange(len(period_edges)) - 0.5, period_edges)
+        ax.set_yticks(np.arange(len(radius_edges)) - 0.5, radius_edges)
+        ax.set(title=star, xlabel="Period (days)")
+    axes[0, 0].set_ylabel("Planet radius (Earths)")
+    figure.colorbar(image, ax=axes[0].tolist(), label="Fraction recovered")
     return figure
