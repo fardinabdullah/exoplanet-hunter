@@ -1,9 +1,10 @@
 """Search for periodic transits with Box Least Squares (Phase 3)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from astropy.timeseries import BoxLeastSquares
+from scipy.ndimage import median_filter
 
 from exohunter.clean import CleanResult, clean, robust_sigma
 from exohunter.config import load_config
@@ -106,8 +107,14 @@ def periodogram(
 
 
 def detection_efficiency(power: np.ndarray) -> float:
-    """Return the SDE: how far the highest peak stands above the others."""
-    return float((power.max() - power.mean()) / power.std())
+    """Return the SDE: how far the highest peak stands above the others.
+
+    The floor of a BLS periodogram rises towards long periods, so we subtract a
+    running median first. Otherwise short periods would be judged too strictly.
+    """
+    size = max(3, min(301, len(power) // 5))
+    flat = power - median_filter(power, size=size, mode="nearest")
+    return float((flat[np.argmax(power)] - flat.mean()) / flat.std())
 
 
 def correlated_noise(
@@ -186,6 +193,20 @@ def transit_mask(curve: LightCurve, signals: list[Signal], width: float) -> np.n
     return mask
 
 
+def is_leftover(signal: Signal, found: list[Signal], baseline: float) -> bool:
+    """Return True if a signal repeats the period, or half or twice it, of another.
+
+    After a deep dip is hidden, its edges can remain and look like a new signal.
+    Periods count as equal when the shift over the whole light curve is shorter
+    than one transit. A real planet in such an exact 2:1 orbit would be missed.
+    """
+    return any(
+        abs(signal.period / s.period / n - 1) < s.duration / baseline
+        for s in found
+        for n in (0.5, 1, 2)
+    )
+
+
 def search_planets(raw: LightCurve) -> tuple[CleanResult, list[Search]]:
     """Clean a raw light curve and search it again and again for planets.
 
@@ -196,9 +217,14 @@ def search_planets(raw: LightCurve) -> tuple[CleanResult, list[Search]]:
     settings = load_config()["search"]
     width = settings["mask_width"]
     cleaned, searches, found = clean(raw), [], []
+    times = cleaned.curve.time
     while len(found) < settings["max_planets"]:
         hidden = transit_mask(cleaned.curve, found, width)
         search = find_signal(cleaned.curve.select(~hidden))
+        if is_leftover(search.signal, found, float(np.ptp(times))):
+            leftover = replace(search.signal, detected=False)
+            searches.append(replace(search, signal=leftover))
+            break
         searches.append(search)
         if not search.signal.detected:
             break
@@ -207,11 +233,12 @@ def search_planets(raw: LightCurve) -> tuple[CleanResult, list[Search]]:
     # Measure every signal again in the final light curve.
     final = []
     for index, search in enumerate(searches):
+        if not search.signal.detected:
+            final.append(search)
+            continue
         others = [s for i, s in enumerate(found) if i != index]
         visible = cleaned.curve.select(~transit_mask(cleaned.curve, others, width))
         s = search.signal
         signal = measure(visible, s.period, s.t0, s.duration, s.sde)
-        if signal.detected != s.detected:
-            signal = s
         final.append(Search(signal, search.periods, search.power))
     return cleaned, final

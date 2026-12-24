@@ -145,7 +145,7 @@ def in_bounds(theta: np.ndarray) -> bool:
 
 def first_guess(signal: Signal) -> np.ndarray:
     """Return starting parameters from the BLS result."""
-    rp = np.sqrt(max(signal.depth, 1e-5))
+    rp = np.sqrt(np.clip(signal.depth, 1e-5, 0.2))
     ln_dur = np.log(np.clip(signal.duration, 0.3 / 24, 0.9))
     return np.array([signal.t0, signal.period, rp, 0.3, ln_dur, 0.3, 0.3, 1.0])
 

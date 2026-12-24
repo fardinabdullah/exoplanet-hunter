@@ -31,3 +31,14 @@ fit:
   max_steps: 6000
   min_autocorr_times: 50  # chain length needed, in autocorrelation times
   seed: 42
+
+vet:
+  odd_even_sigma: 3.0          # odd/even depth difference that needs attention
+  odd_even_fraction: 0.1       # and this relative difference is a failure
+  odd_even_certain_sigma: 10.0      # above this, a smaller difference also fails
+  odd_even_certain_fraction: 0.03
+  secondary_sigma: 5.0         # a second dip this strong needs attention
+  secondary_fraction: 0.1      # deeper than this part of the main dip: failure
+  grazing_probability: [0.1, 0.9]    # unclear above the first, fail above the second
+  duration_ratio: [0.3, 1.25, 1.6]   # observed / longest expected duration
+  max_radius_earth: 25.0       # about 2.2 Jupiters; larger is probably a star

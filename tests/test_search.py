@@ -1,10 +1,15 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from helpers import fake_curve
 
 from exohunter.search import (
+    Signal,
     correlated_noise,
+    detection_efficiency,
     find_signal,
+    is_leftover,
     measure,
     period_grid,
     phase_days,
@@ -57,3 +62,19 @@ def test_measure_handles_a_transit_that_falls_in_a_gap():
     curve = fake_curve([])
     signal = measure(curve.select(curve.time < 5), 20.0, 10.0, 0.1, 9.0)
     assert not signal.detected
+
+
+def test_edges_of_a_found_dip_are_not_a_new_planet():
+    first = Signal(4.0, 1, 0.1, 0.1, 1e-4, 100, 20, 9, True)
+    for period, leftover in [(4.005, True), (8.01, True), (2.0, True), (4.1, False)]:
+        assert is_leftover(replace(first, period=period), [first], 50.0) == leftover
+
+
+def test_sde_is_not_changed_by_a_rising_floor():
+    rng = np.random.default_rng(1)
+    power = rng.normal(5, 1, 5000)
+    power[1000] += 20
+    rising = power + np.linspace(0, 10, 5000)
+    assert detection_efficiency(rising) == pytest.approx(
+        detection_efficiency(power), rel=0.05
+    )

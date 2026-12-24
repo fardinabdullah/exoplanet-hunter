@@ -48,10 +48,10 @@ phase: update `PROGRESS.md`, commit, push, and stop until I say OK.
       error propagation from the star's properties.
 
 ## Phase 5 — Vetting (false positives)
-- [ ] Odd/even transit depth comparison.
-- [ ] Secondary eclipse search (eclipsing binary sign).
-- [ ] Transit shape (V-shaped vs U-shaped) and duration vs expected duration.
-- [ ] A short vetting report per target: passed / failed / unclear.
+- [x] Odd/even transit depth comparison.
+- [x] Secondary eclipse search (eclipsing binary sign).
+- [x] Transit shape (V-shaped vs U-shaped) and duration vs expected duration.
+- [x] A short vetting report per target: passed / failed / unclear.
 
 ## Phase 6 — Validation
 - [ ] Run the full pipeline on 10–20 confirmed TESS planets of different sizes

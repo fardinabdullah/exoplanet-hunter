@@ -100,3 +100,28 @@ autocorrelation time.
 **Limits:** we assume a circular orbit. TOI-270 c has a period of
 5.66022 ± 0.00006 days here, 5 sigma from the published 5.66051. The likely
 reason is its known transit timing variations, which our model ignores.
+
+## 2026-12-25 — Phase 5: vetting
+
+**Done**
+- `vet.py`: odd/even depths, second eclipse, U or V shape, duration, size. Each
+  gives passed, unclear or failed.
+- `report.py`: the whole pipeline in one command:
+  `python -m exohunter.report "WASP-62"` (add `--mcmc` for better uncertainties).
+- Tagged `v0.1`: the pipeline works on a known planet from start to end.
+
+**Key results**
+- WASP-62 b and the three TOI-270 planets pass every check.
+- Eclipsing binaries CM Dra and HD 23642 are rejected: odd and even dips differ
+  by 5% (59 sigma) and 58% (105 sigma).
+- Five TOIs listed as false positives were also tested (two more have no
+  2-minute data). Two were rejected and three were "unclear". None passed.
+
+**Problems found on real stars, and fixed**
+- Edges of deep eclipses were found again as a second "planet".
+- SDE was too strict for short periods, because the periodogram floor rises.
+
+**Limits**
+- We do not check whether the dip comes from a neighbouring star. TESS pixels
+  are large (21 arcseconds), so this is a common cause of false positives.
+- With the quick fit, the shape check is often "unclear". MCMC is better.
