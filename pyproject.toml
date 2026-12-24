@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "exohunter"
+version = "0.0.1"
+description = "Find and measure exoplanet transits in NASA TESS light curves, with uncertainties."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Fardin Abdullah" }]
+dependencies = [
+    "astropy",
+    "astroquery",
+    "batman-package",
+    "corner",
+    "emcee",
+    "lightkurve",
+    "matplotlib",
+    "numpy",
+    "pandas",
+    "pyyaml",
+    "scipy",
+    # batman imports distutils, which Python 3.12 removed; setuptools provides it.
+    "setuptools",
+]
+
+[project.optional-dependencies]
+app = ["streamlit"]
+dev = ["ipykernel", "nbstripout", "pre-commit", "pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "D", "ANN"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ANN", "D"]
+"notebooks/*" = ["ANN", "D"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

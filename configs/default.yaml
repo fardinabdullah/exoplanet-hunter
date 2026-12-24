@@ -1,0 +1,6 @@
+# Pipeline settings. Later phases add their own sections here.
+download:
+  mission: TESS
+  author: SPOC          # official NASA-processed light curves
+  exptime_seconds: 120  # 2-minute cadence only
+  cache_dir: data
