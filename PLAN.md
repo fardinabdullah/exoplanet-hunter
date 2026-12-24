@@ -27,11 +27,11 @@ phase: update `PROGRESS.md`, commit, push, and stop until I say OK.
       Input Catalog, and the known planet values from the Exoplanet Archive.
 
 ## Phase 2 — Cleaning
-- [ ] Remove bad-quality points and NaNs, normalise flux, and stitch sectors.
-- [ ] Sigma-clip outliers (upward only, so transits are not removed).
-- [ ] Detrend stellar variability and instrument trends (flattening) without
+- [x] Remove bad-quality points and NaNs, normalise flux, and stitch sectors.
+- [x] Sigma-clip outliers (upward only, so transits are not removed).
+- [x] Detrend stellar variability and instrument trends (flattening) without
       erasing the transits. Explain the window-length trade-off.
-- [ ] Before/after plots, and a log of every step with counts.
+- [x] Before/after plots, and a log of every step with counts.
 
 ## Phase 3 — Finding planets
 - [ ] Box Least Squares (BLS) periodogram: period, transit time, duration, depth.

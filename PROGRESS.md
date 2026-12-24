@@ -41,3 +41,16 @@ requests in about 2 s. We read the same official SPOC files with Astropy.
 
 **Notes**
 - The Exoplanet Archive gave a temporary error (502) once, so requests now retry.
+
+## 2026-12-25 — Phase 2: cleaning
+
+**Done**
+- `clean.py`: quality filter, normalise, upward sigma clip, biweight detrending.
+  Each run returns a log with the number of points removed at every step.
+- Notebook 02 with before/after and window-length figures.
+
+**Key results (WASP-62, sectors 1–3)**
+- 59,505 points became 49,497: 9,990 flagged or missing, 18 upward outliers.
+- Window test: a 0.15-day window shrinks the transit to 0.05%, 0.3 days to
+  0.74%, and 0.5 days or more keeps it near 1.36%. We use 1 day.
+- Scatter per 2-minute point: 0.086%.

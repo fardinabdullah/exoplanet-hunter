@@ -4,3 +4,9 @@ download:
   max_sectors: 3         # sectors used per star (each is about 27 days)
   cache_dir: data
   timeout_seconds: 60
+
+clean:
+  quality_bitmask: 17087  # serious problems only (same as lightkurve's default)
+  window_days: 1.0        # detrending window; must be about 3x the transit length
+  gap_days: 0.5           # treat data on each side of a longer gap separately
+  sigma_upper: 4.0        # remove points this far ABOVE the trend

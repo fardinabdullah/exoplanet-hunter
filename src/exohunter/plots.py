@@ -7,6 +7,7 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
+from exohunter.clean import CleanResult, clean, split_at_gaps
 from exohunter.download import LightCurve
 
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
@@ -71,6 +72,41 @@ def plot_raw(curve: LightCurve, title: str) -> Figure:
             ax, curve.time[flagged], flux[flagged], ORANGE, ms=4, label="quality flag"
         )
         ax.set(title=name, ylabel="Flux (e$^-$/s)")
-    axes[0, 0].legend(loc="lower left", ncols=2, markerscale=3)
+    axes[0, 0].legend(loc="lower right", bbox_to_anchor=(1, 1), ncols=2, markerscale=3)
     axes[1, 0].set_xlabel("Time (BJD − 2457000, days)")
+    return figure
+
+
+def plot_cleaning(result: CleanResult, title: str) -> Figure:
+    """Plot the flux with its trend above the cleaned, flat flux."""
+    figure, axes = new_figure(2, 1, (9, 5.5), sharex=True)
+    top, bottom = axes[:, 0]
+    time = result.curve.time
+    _points(top, time, result.before, BLUE, label="normalised flux")
+    for part in split_at_gaps(time, 0.5):
+        label = "trend" if part.start == 0 else None
+        top.plot(time[part], result.trend[part], color=ORANGE, lw=2, label=label)
+    top.set(title=f"{title}: before detrending", ylabel="Relative flux")
+    top.legend(loc="lower right", bbox_to_anchor=(1, 1), ncols=2, markerscale=6)
+    _points(bottom, time, result.curve.flux, BLUE)
+    bottom.set(
+        title="After detrending",
+        ylabel="Relative flux",
+        xlabel="Time (BJD − 2457000, days)",
+    )
+    return figure
+
+
+def plot_windows(
+    curve: LightCurve, windows: list[float], centre: float, half_width: float = 1.0
+) -> Figure:
+    """Show how each detrending window treats one transit at time ``centre``."""
+    figure, axes = new_figure(1, len(windows), (9, 3.4), sharey=True)
+    for ax, window in zip(axes[0], windows, strict=True):
+        cleaned = clean(curve, window=window).curve
+        near = np.abs(cleaned.time - centre) < half_width
+        hours = (cleaned.time[near] - centre) * 24
+        _points(ax, hours, cleaned.flux[near], BLUE, ms=2.5)
+        ax.set(title=f"{window:g}-day window", xlabel="Hours from mid-transit")
+    axes[0, 0].set_ylabel("Relative flux")
     return figure
