@@ -23,3 +23,11 @@ search:
   min_sde: 7.0
   max_planets: 4
   mask_width: 1.5           # mask this many durations around a found planet
+
+fit:
+  window_durations: 1.5   # fit data within this many durations of mid-transit
+  walkers: 32
+  chunk_steps: 500        # run in pieces of this size and check convergence
+  max_steps: 6000
+  min_autocorr_times: 50  # chain length needed, in autocorrelation times
+  seed: 42

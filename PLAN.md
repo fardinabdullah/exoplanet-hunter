@@ -40,11 +40,11 @@ phase: update `PROGRESS.md`, commit, push, and stop until I say OK.
 - [x] Signal detection efficiency / SNR, and a threshold for "detected".
 
 ## Phase 4 — Fitting with uncertainties
-- [ ] Physical transit model (e.g. batman) with limb darkening.
-- [ ] MCMC (e.g. emcee): period, mid-transit time, radius ratio, impact
+- [x] Physical transit model (e.g. batman) with limb darkening.
+- [x] MCMC (e.g. emcee): period, mid-transit time, radius ratio, impact
       parameter or inclination, a/R*. Check convergence and explain it.
-- [ ] Corner plot and best-fit model over the data, with residuals.
-- [ ] Convert to physical planet radius (Earth radii) and orbit size, with
+- [x] Corner plot and best-fit model over the data, with residuals.
+- [x] Convert to physical planet radius (Earth radii) and orbit size, with
       error propagation from the star's properties.
 
 ## Phase 5 — Vetting (false positives)

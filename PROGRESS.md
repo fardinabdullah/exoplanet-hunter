@@ -73,3 +73,30 @@ requests in about 2 s. We read the same official SPOC files with Astropy.
 **Notes**
 - TOI-270's planets pull on each other, so their transits are a little early or
   late. A period from only 6 transits can differ slightly from the published one.
+
+## 2026-12-25 — Phase 4: fitting with uncertainties
+
+**Done**
+- `fit.py`: batman transit model, quadratic limb darkening, quick least-squares
+  fit and full MCMC with emcee. Planet radius and orbit include the star's
+  uncertainty. Notebook 04 with fit and corner figures.
+
+**Key results: WASP-62 b** (`results/first_target_fit.csv`)
+
+| | This work | Published |
+|---|---|---|
+| Period (days) | 4.411943 ± 0.000018 | 4.41195 |
+| Radius ratio | 0.1106 ± 0.0007 | 0.1111 |
+| a / R* | 9.70 ± 0.16 | 9.55 ± 0.41 |
+| Radius (Earths) | 14.6 ± 0.7 | 14.8 ± 0.9 |
+| Duration (hours) | 3.788 ± 0.013 | 3.816 |
+
+- Converged after 3,500 steps (autocorrelation time 62 steps).
+
+**What went wrong first:** the first version fitted a/R* directly and had not
+converged after 3,000 steps. Fitting the duration instead halved the
+autocorrelation time.
+
+**Limits:** we assume a circular orbit. TOI-270 c has a period of
+5.66022 ± 0.00006 days here, 5 sigma from the published 5.66051. The likely
+reason is its known transit timing variations, which our model ignores.

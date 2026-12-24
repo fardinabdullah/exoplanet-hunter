@@ -2,13 +2,15 @@
 
 from pathlib import Path
 
+import corner
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from exohunter.clean import CleanResult, clean, robust_sigma, split_at_gaps
-from exohunter.download import LightCurve
+from exohunter.download import LightCurve, Star
+from exohunter.fit import Fit, TransitModel, derived_samples, summarise
 from exohunter.search import Search, Signal, phase_days
 
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
@@ -181,4 +183,77 @@ def plot_planets(curve: LightCurve, signals: list[Signal], title: str) -> Figure
     handles = axes[0, 0].get_legend_handles_labels()
     figure.legend(*handles, loc="outside upper right", ncols=2)
     figure.suptitle(title, x=0.01, ha="left", fontsize=11)
+    return figure
+
+
+def plot_fit(fit: Fit, title: str) -> Figure:
+    """Plot the folded data with the best model, and the residuals below."""
+    figure, axes = new_figure(
+        2, 1, (6.5, 5.5), sharex=True, gridspec_kw={"height_ratios": [3, 1]}
+    )
+    top, bottom = axes[:, 0]
+    data, best = fit.data, fit.best
+    model = TransitModel(data.half_width)
+    x = phase_days(data.time, best[1], best[0]) * 24
+    flux = (data.flux / best[7] - 1) * 1e6
+    residual = flux - (model(best, data.time) / best[7] - 1) * 1e6
+    limit = data.half_width * 24
+    edges = np.linspace(-limit, limit, 41)
+
+    _points(top, x, flux, BLUE, alpha=0.25, ms=2.5, label="2-minute data")
+    centre, mean, error = binned(x, flux, edges)
+    top.errorbar(centre, mean, error, fmt="o", ms=4.5, color=ORANGE, label="binned")
+    hours = np.linspace(-limit, limit, 600)
+    curve = (model(best, best[0] + hours / 24) / best[7] - 1) * 1e6
+    top.plot(hours, curve, color=INK, lw=1.8, zorder=3, label="best model")
+    spread = 3 * robust_sigma(residual)
+    top.set(title=title, ylabel="Flux change (ppm)")
+    top.set_ylim(curve.min() - spread, spread)
+    top.legend(loc="lower right", bbox_to_anchor=(1, 1), ncols=3)
+
+    centre, mean, error = binned(x, residual, edges)
+    bottom.axhline(0, color=INK, lw=1.2)
+    bottom.errorbar(centre, mean, error, fmt="o", ms=4.5, color=ORANGE)
+    bottom.set(xlabel="Hours from mid-transit", ylabel="Residual (ppm)")
+    return figure
+
+
+def plot_corner(fit: Fit, star: Star) -> Figure:
+    """Plot the posterior of the main parameters and how they are linked."""
+    values = derived_samples(fit, star)
+    labels = {
+        "period_days": "Period (days)",
+        "radius_ratio": "$R_p/R_*$",
+        "impact_parameter": "Impact parameter",
+        "a_over_rstar": "$a/R_*$",
+        "duration_hours": "Duration (h)",
+    }
+    table = np.column_stack([values[name] for name in labels])
+    # Show the period as seconds from its median: the digits are easier to read.
+    middle = np.median(table[:, 0])
+    table[:, 0] = (table[:, 0] - middle) * 86400
+    names = [f"Period − {middle:.5f} d (s)", *list(labels.values())[1:]]
+    figure = plt.figure(figsize=(9, 9))
+    corner.corner(
+        table,
+        labels=names,
+        quantiles=[0.15865, 0.5, 0.84135],
+        color=BLUE,
+        fig=figure,
+        plot_datapoints=False,
+        label_kwargs={"fontsize": 9},
+    )
+    for ax, column in zip(
+        np.diag(np.reshape(figure.axes, (5, 5))), table.T, strict=True
+    ):
+        middle, down, up = summarise(column)
+        digits = max(0, 1 - int(np.floor(np.log10(min(down, up)))))
+        ax.set_title(
+            f"${middle:.{digits}f}_{{-{down:.{digits}f}}}^{{+{up:.{digits}f}}}$",
+            fontsize=10,
+            loc="center",
+        )
+    for ax in figure.axes:
+        ax.grid(False)
+        ax.tick_params(labelsize=7)
     return figure
