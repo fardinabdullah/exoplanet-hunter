@@ -7,8 +7,9 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
-from exohunter.clean import CleanResult, clean, split_at_gaps
+from exohunter.clean import CleanResult, clean, robust_sigma, split_at_gaps
 from exohunter.download import LightCurve
+from exohunter.search import Search, Signal, phase_days
 
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
 INK, MUTED, GRID = "#191919", "#666666", "#e4e4e4"
@@ -109,4 +110,75 @@ def plot_windows(
         _points(ax, hours, cleaned.flux[near], BLUE, ms=2.5)
         ax.set(title=f"{window:g}-day window", xlabel="Hours from mid-transit")
     axes[0, 0].set_ylabel("Relative flux")
+    return figure
+
+
+def plot_periodogram(search: Search, title: str, ax: Axes | None = None) -> Figure:
+    """Plot BLS power against trial period and mark the best period."""
+    if ax is None:
+        ax = new_figure(size=(9, 3))[1][0, 0]
+    best = search.signal.period
+    ax.plot(search.periods, search.power, color=BLUE, lw=0.7, rasterized=True)
+    ax.axvline(best, color=ORANGE, lw=6, alpha=0.3, label=f"best: {best:.4f} days")
+    ax.set(xscale="log", title=title, xlabel="Trial period (days)", ylabel="BLS SNR")
+    ax.set_xticks([p for p in (0.5, 1, 2, 5, 10, 20, 40) if p <= search.periods[-1]])
+    ax.xaxis.set_major_formatter("{x:g}")
+    ax.minorticks_off()
+    ax.legend(loc="lower right", bbox_to_anchor=(1, 1))
+    return ax.figure
+
+
+def binned(
+    x: np.ndarray, y: np.ndarray, edges: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return the centre, mean and standard error of ``y`` in each bin of ``x``."""
+    index = np.digitize(x, edges) - 1
+    rows = [
+        (x[index == i].mean(), y[index == i].mean(), y[index == i].std() / np.sqrt(n))
+        for i in range(len(edges) - 1)
+        if (n := np.sum(index == i)) >= 3
+    ]
+    return tuple(np.array(rows).reshape(-1, 3).T)
+
+
+def plot_folded(
+    curve: LightCurve,
+    signal: Signal,
+    title: str,
+    ax: Axes | None = None,
+    half_width: float = 2.0,
+) -> Figure:
+    """Plot all transits stacked on each other, with binned averages.
+
+    ``half_width`` is the plotted range on each side, in transit durations.
+    """
+    if ax is None:
+        ax = new_figure(size=(6.5, 4))[1][0, 0]
+    phase = phase_days(curve.time, signal.period, signal.t0) * 24
+    limit = half_width * signal.duration * 24
+    near = np.abs(phase) < limit
+    x, y = phase[near], (curve.flux[near] - 1) * 1e6
+    _points(ax, x, y, BLUE, alpha=0.25, ms=2.5, label="2-minute data")
+    centre, mean, error = binned(x, y, np.linspace(-limit, limit, 41))
+    ax.errorbar(centre, mean, error, fmt="o", ms=4.5, color=ORANGE, label="binned")
+    outside = y[np.abs(x) > 0.75 * signal.duration * 24]
+    spread = 2 * robust_sigma(outside) if len(outside) else 1
+    low = min(mean.min() if len(mean) else 0, -signal.depth * 1e6)
+    ax.set_ylim(low - 1.2 * spread, 1.5 * spread)
+    ax.set(title=title, xlabel="Hours from mid-transit", ylabel="Flux change (ppm)")
+    ax.legend(loc="lower right", bbox_to_anchor=(1, 1), ncols=2)
+    return ax.figure
+
+
+def plot_planets(curve: LightCurve, signals: list[Signal], title: str) -> Figure:
+    """Plot the folded transit of each signal, side by side."""
+    figure, axes = new_figure(1, len(signals), (3.6 * len(signals), 3.6))
+    for ax, signal in zip(axes[0], signals, strict=True):
+        plot_folded(curve, signal, f"{signal.period:.3f} days", ax)
+        ax.get_legend().remove()
+    for ax in axes[0, 1:]:
+        ax.set_ylabel("")
+    handles = axes[0, 0].get_legend_handles_labels()
+    figure.legend(*handles, loc="outside upper right", ncols=2)
+    figure.suptitle(title, x=0.01, ha="left", fontsize=11)
     return figure

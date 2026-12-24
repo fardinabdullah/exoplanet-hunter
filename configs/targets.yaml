@@ -3,3 +3,8 @@ first_target:
   name: WASP-62
   tic_id: 149603524
   planet: WASP-62 b
+
+# A star with three known planets, used to test the multi-planet search.
+multi_planet_target:
+  name: TOI-270
+  tic_id: 259377017

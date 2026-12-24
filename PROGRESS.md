@@ -54,3 +54,22 @@ requests in about 2 s. We read the same official SPOC files with Astropy.
 - Window test: a 0.15-day window shrinks the transit to 0.05%, 0.3 days to
   0.74%, and 0.5 days or more keeps it near 1.36%. We use 1 day.
 - Scatter per 2-minute point: 0.086%.
+
+## 2026-12-25 — Phase 3: finding planets
+
+**Done**
+- `search.py`: BLS periodogram, folding, SNR with correlated noise, SDE, and a
+  repeated search for more planets. "Detected" means SNR ≥ 7, SDE ≥ 7 and at
+  least 2 transits.
+- Notebook 03 with periodogram and folded-transit figures.
+
+**Key results**
+- WASP-62 b: period 4.4119 days (published 4.41195), SNR 271, 17 transits.
+- TOI-270: all three known planets found. Periods 3.3599, 5.6603 and 11.3796
+  days (published 3.35992, 5.66051, 11.38194). The next signal has SNR 6.3 and
+  SDE 4.8, so it is correctly not accepted.
+- No detection in 5 pure-noise test light curves.
+
+**Notes**
+- TOI-270's planets pull on each other, so their transits are a little early or
+  late. A period from only 6 transits can differ slightly from the published one.

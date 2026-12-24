@@ -10,3 +10,16 @@ clean:
   window_days: 1.0        # detrending window; must be about 3x the transit length
   gap_days: 0.5           # treat data on each side of a longer gap separately
   sigma_upper: 4.0        # remove points this far ABOVE the trend
+
+search:
+  bin_minutes: 10           # average points to make the search faster
+  min_period_days: 0.5
+  max_period_days: 40.0
+  min_transits: 2           # the longest period must fit this many transits
+  oversample: 4             # higher = finer period grid, slower
+  durations_hours: [1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0]
+  max_duration_fraction: 0.15  # a transit may fill at most this part of the orbit
+  min_snr: 7.0              # both limits must pass for "detected"
+  min_sde: 7.0
+  max_planets: 4
+  mask_width: 1.5           # mask this many durations around a found planet

@@ -34,10 +34,10 @@ phase: update `PROGRESS.md`, commit, push, and stop until I say OK.
 - [x] Before/after plots, and a log of every step with counts.
 
 ## Phase 3 — Finding planets
-- [ ] Box Least Squares (BLS) periodogram: period, transit time, duration, depth.
-- [ ] Phase-fold and plot the transit, with binned points.
-- [ ] Multi-planet search: mask the first planet and search again.
-- [ ] Signal detection efficiency / SNR, and a threshold for "detected".
+- [x] Box Least Squares (BLS) periodogram: period, transit time, duration, depth.
+- [x] Phase-fold and plot the transit, with binned points.
+- [x] Multi-planet search: mask the first planet and search again.
+- [x] Signal detection efficiency / SNR, and a threshold for "detected".
 
 ## Phase 4 — Fitting with uncertainties
 - [ ] Physical transit model (e.g. batman) with limb darkening.
