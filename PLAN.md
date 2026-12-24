@@ -6,15 +6,15 @@ phase: update `PROGRESS.md`, commit, push, and stop until I say OK.
 ---
 
 ## Phase 0 — Design and setup
-- [ ] Explain the science in simple words: what a transit is, what TESS is,
+- [x] Explain the science in simple words: what a transit is, what TESS is,
       and what we can learn from a light curve.
-- [ ] Plan the pipeline with me and draw a diagram (Mermaid):
+- [x] Plan the pipeline with me and draw a diagram (Mermaid):
       download → clean → search → fit → vet → validate → report / app.
-- [ ] Create the structure from `CLAUDE.md`, virtual environment,
+- [x] Create the structure from `CLAUDE.md`, virtual environment,
       `pyproject.toml`, pinned `requirements.txt`, `.gitignore`, MIT `LICENSE`,
       empty `PROGRESS.md`.
-- [ ] pre-commit (ruff, nbstripout), a first tiny test, GitHub Actions CI.
-- [ ] Teach me the Git workflow. Create the public GitHub repo, first commit,
+- [x] pre-commit (ruff, nbstripout), a first tiny test, GitHub Actions CI.
+- [x] Teach me the Git workflow. Create the public GitHub repo, first commit,
       push, and one GitHub Issue per phase.
 
 ## Phase 1 — First light curve
