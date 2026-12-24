@@ -1,0 +1,23 @@
+# Downloaded light curves (cached locally, never in Git)
+data/*
+!data/.gitkeep
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Secrets and editor/OS files
+.env
+.streamlit/secrets.toml
+.claude/settings.local.json
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
