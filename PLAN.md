@@ -54,30 +54,30 @@ phase: update `PROGRESS.md`, commit, push, and stop until I say OK.
 - [x] A short vetting report per target: passed / failed / unclear.
 
 ## Phase 6 — Validation
-- [ ] Run the full pipeline on 10–20 confirmed TESS planets of different sizes
+- [x] Run the full pipeline on 10–20 confirmed TESS planets of different sizes
       and periods.
-- [ ] Table and plots: my period and radius vs the Exoplanet Archive values,
+- [x] Table and plots: my period and radius vs the Exoplanet Archive values,
       with error bars. Explain every big disagreement.
-- [ ] Injection–recovery: inject fake transits into real light curves and
+- [x] Injection–recovery: inject fake transits into real light curves and
       measure how often they are recovered, by planet size and period.
       Make a completeness heatmap.
 
 ## Phase 7 — Web app
-- [ ] Streamlit app: enter a TIC ID or star name → raw and cleaned light curve,
+- [x] Streamlit app: enter a TIC ID or star name → raw and cleaned light curve,
       periodogram, folded transit, fitted parameters, vetting results, and a
       plain-English summary (e.g. "a planet about 2.3 times Earth's size
       orbiting every 4.1 days").
-- [ ] Fast mode (BLS + quick fit) for the app; full MCMC only offline.
+- [x] Fast mode (BLS + quick fit) for the app; full MCMC only offline.
 - [ ] Deploy free (Streamlit Community Cloud or Hugging Face Spaces);
       teach me each step. Tag `v0.1` if not done earlier.
 
 ## Phase 8 — Polish and release
-- [ ] README: one-line summary, badges (app, CI, licence), example figures,
+- [x] README: one-line summary, badges (app, CI, licence), example figures,
       the science in simple words, pipeline diagram, validation table,
       injection–recovery results, how to run, limitations, credits, and a note
       that it was built with AI assistance.
-- [ ] `CITATION.cff`, remove unused code, CI green.
-- [ ] Short portfolio text for my Fiverr/Upwork scientific data gig.
+- [x] `CITATION.cff`, remove unused code, CI green.
+- [x] Short portfolio text for my Fiverr/Upwork scientific data gig.
 - [ ] Tag `v1.0` and create a GitHub Release.
 
 ## Optional extensions (only after v1.0, ask me first)

@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Exoplanet Hunter: finding and measuring planet transits in TESS light curves"
+type: software
+authors:
+  - family-names: Abdullah
+    given-names: Fardin
+version: 1.0.0
+date-released: "2026-12-25"
+license: MIT
+repository-code: "https://github.com/fardinabdullah/exoplanet-hunter"
+keywords:
+  - exoplanets
+  - TESS
+  - transits
+  - light curves
+  - MCMC

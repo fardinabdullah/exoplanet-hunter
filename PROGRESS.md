@@ -125,3 +125,50 @@ reason is its known transit timing variations, which our model ignores.
 - We do not check whether the dip comes from a neighbouring star. TESS pixels
   are large (21 arcseconds), so this is a common cause of false positives.
 - With the quick fit, the shape check is often "unclear". MCMC is better.
+
+## 2026-12-25 — Phase 6: validation
+
+**Done**
+- `validate.py`: full pipeline with MCMC on 18 stars chosen before any result.
+- `inject.py`: 720 fake planets hidden in real data, and a false-alarm test.
+- Notebook 05, `results/validation.csv`, `results/injection_recovery.csv`,
+  `results/false_alarms.csv`.
+
+**Key results**
+- 22 of 25 transiting planets found, all with the correct period (within 0.015%).
+- All 22 radii agree within 1.2 sigma. The typical difference is 3.3%.
+- Missed: TOI-700 b, d and e (Earth-size, only three sectors used).
+- 73% of fake planets recovered: 91% at TOI-270 and 55% at WASP-62.
+- 0 false alarms in 18 upside-down light curves. Seven would pass the SNR limit
+  alone, so the SDE limit is needed.
+
+**What the validation taught us**
+- TOI-270 d and TOI-132 b were first too large, because the fit allowed planets
+  that only touch the star's edge. We added the star's known density as a prior.
+- The odd/even check wrongly failed WASP-8 b, because one transit was cut by a
+  data gap. It now uses complete transits only.
+- L 98-59 gives an extra 1.049-day signal in three separate groups of sectors.
+  It passes our vetting but is not a planet: it matches a known eclipsing binary
+  54 arcseconds away.
+
+**Open questions**
+- Why are our radius ratios for WASP-18 b and WASP-100 b about 4% smaller than
+  the archive values, and why is LTT 9779 b's archive duration so short?
+- A check for neighbouring stars would be the best next improvement.
+
+## 2026-12-25 — Phase 7: web app
+
+**Done**
+- `app/streamlit_app.py`: search by star name or TIC number with the fast fit.
+  Tested without a browser in CI, and by hand with TOI-270 (three planets) and
+  HD 23642 (eclipsing stars, rejected).
+- `docs/deploy.md`: how to put it online.
+
+**Not done:** the app is not online yet. It needs a sign-in to Streamlit
+Community Cloud with the owner's GitHub account.
+
+## 2026-12-25 — Phase 8: polish and release
+
+**Done:** README, `CITATION.cff`, portfolio text in `docs/portfolio.md`.
+
+**Not done:** the `v1.0` tag and release wait until the app is online.
