@@ -5,8 +5,7 @@
 A Python pipeline that finds exoplanet transits in real NASA TESS light curves
 and measures each planet's period and size, with uncertainties.
 
-**Status:** early development. The design and setup are done; the pipeline
-itself is not built yet. See [PLAN.md](PLAN.md) and [PROGRESS.md](PROGRESS.md).
+**Status:** in development, phase by phase. See [PLAN.md](PLAN.md) and [PROGRESS.md](PROGRESS.md).
 
 - [The science and the pipeline](docs/science_and_pipeline.md)
 - [Git workflow](docs/git_workflow.md)
@@ -25,7 +24,7 @@ pytest
 ## Credits
 
 Data: NASA's TESS mission, the MAST archive at STScI, and the NASA Exoplanet
-Archive. Main libraries: lightkurve, astropy, astroquery, batman, emcee, corner,
+Archive. Main libraries: Astropy, batman, emcee, corner,
 NumPy, SciPy, pandas and Matplotlib. Built with AI assistance (Claude Code).
 
 ## Licence

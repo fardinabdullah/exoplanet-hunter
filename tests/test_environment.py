@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 
-@pytest.mark.parametrize("name", ["lightkurve", "astroquery", "emcee", "corner"])
+@pytest.mark.parametrize("name", ["astropy.timeseries", "emcee", "corner"])
 def test_library_imports(name):
     importlib.import_module(name)
 

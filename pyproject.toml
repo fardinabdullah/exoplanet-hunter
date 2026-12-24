@@ -13,15 +13,14 @@ license-files = ["LICENSE"]
 authors = [{ name = "Fardin Abdullah" }]
 dependencies = [
     "astropy",
-    "astroquery",
     "batman-package",
     "corner",
     "emcee",
-    "lightkurve",
     "matplotlib",
     "numpy",
     "pandas",
     "pyyaml",
+    "requests",
     "scipy",
     # batman imports distutils, which Python 3.12 removed; setuptools provides it.
     "setuptools",
@@ -29,7 +28,7 @@ dependencies = [
 
 [project.optional-dependencies]
 app = ["streamlit"]
-dev = ["ipykernel", "nbstripout", "pre-commit", "pytest", "ruff"]
+dev = ["ipykernel", "nbclient", "nbstripout", "pre-commit", "pytest", "ruff"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -40,6 +39,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "D", "ANN"]
+ignore = ["ANN401"]  # JSON answers can hold any type
 
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"

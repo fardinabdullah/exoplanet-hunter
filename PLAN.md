@@ -18,12 +18,12 @@ phase: update `PROGRESS.md`, commit, push, and stop until I say OK.
       push, and one GitHub Issue per phase.
 
 ## Phase 1 — First light curve
-- [ ] Check current versions and access of lightkurve, MAST and the NASA
+- [x] Check current versions and access of lightkurve, MAST and the NASA
       Exoplanet Archive, and tell me what you found.
-- [ ] Download the TESS light curve of one well-known planet host
+- [x] Download the TESS light curve of one well-known planet host
       (e.g. a hot Jupiter with a deep, clear transit). Plot it.
-- [ ] Explain SAP vs PDCSAP flux, quality flags, sectors and cadence.
-- [ ] Get the star's properties (radius, mass, temperature) from the TESS
+- [x] Explain SAP vs PDCSAP flux, quality flags, sectors and cadence.
+- [x] Get the star's properties (radius, mass, temperature) from the TESS
       Input Catalog, and the known planet values from the Exoplanet Archive.
 
 ## Phase 2 — Cleaning
