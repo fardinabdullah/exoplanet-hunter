@@ -175,3 +175,29 @@ Community Cloud with the owner's GitHub account.
 
 **Still open:** the owner reports that the app is online. Its address is not in the
 README yet, and the live version has not been tested (issue 8).
+
+## 2026-12-25 — After v1.0: check for neighbouring stars
+
+**Idea:** picture two lamps seen from far away as one glow. If the left lamp dims,
+the middle of the glow moves to the right. TESS records this centre of light every
+two minutes. A dip of depth *d* from a star at distance *x* moves the centre by
+*d* times *x*, so we divide the move by the depth to get the distance.
+
+**Done**
+- `neighbours.py`: measures where the dimming star is, and lists the catalogue
+  stars that are bright enough to cause the dip.
+- `impostors.py`: tests the check on real planets and on 20 proven impostors,
+  chosen by a fixed rule before looking at any result.
+
+**Key results**
+- 22 real planets: 20 passed, 2 unclear (L 98-59 b and GJ 357 b), none rejected.
+- 20 impostors: 8 rejected, 6 unclear, none passed. The other 6 have dips too weak
+  for our search. In the one case we could compare, it named the correct star.
+- The false 1.049-day "planet" at L 98-59 is now rejected (47 arcseconds from the
+  target, 4.8 sigma).
+
+**Limits**
+- Stars closer than about 10 arcseconds cannot be separated.
+- The limits (3 sigma and 10 arcseconds) were set after seeing the first tests on
+  L 98-59 and a few planets, but before the impostor test.
+- Weak dips give large position errors, so some real small planets are "unclear".

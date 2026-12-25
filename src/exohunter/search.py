@@ -185,11 +185,11 @@ def find_signal(curve: LightCurve) -> Search:
     return Search(signal, periods, power)
 
 
-def transit_mask(curve: LightCurve, signals: list[Signal], width: float) -> np.ndarray:
+def transit_mask(time: np.ndarray, signals: list[Signal], width: float) -> np.ndarray:
     """Return True for points inside a transit of any signal in the list."""
-    mask = np.zeros(len(curve), bool)
+    mask = np.zeros(len(time), bool)
     for s in signals:
-        mask |= in_transit(curve.time, s.period, s.t0, s.duration, width)
+        mask |= in_transit(time, s.period, s.t0, s.duration, width)
     return mask
 
 
@@ -219,7 +219,7 @@ def search_planets(raw: LightCurve) -> tuple[CleanResult, list[Search]]:
     cleaned, searches, found = clean(raw), [], []
     times = cleaned.curve.time
     while len(found) < settings["max_planets"]:
-        hidden = transit_mask(cleaned.curve, found, width)
+        hidden = transit_mask(cleaned.curve.time, found, width)
         search = find_signal(cleaned.curve.select(~hidden))
         if is_leftover(search.signal, found, float(np.ptp(times))):
             leftover = replace(search.signal, detected=False)
@@ -229,7 +229,7 @@ def search_planets(raw: LightCurve) -> tuple[CleanResult, list[Search]]:
         if not search.signal.detected:
             break
         found.append(search.signal)
-        cleaned = clean(raw, in_transit=transit_mask(raw, found, width))
+        cleaned = clean(raw, in_transit=transit_mask(raw.time, found, width))
     # Measure every signal again in the final light curve.
     final = []
     for index, search in enumerate(searches):
@@ -237,7 +237,7 @@ def search_planets(raw: LightCurve) -> tuple[CleanResult, list[Search]]:
             final.append(search)
             continue
         others = [s for i, s in enumerate(found) if i != index]
-        visible = cleaned.curve.select(~transit_mask(cleaned.curve, others, width))
+        visible = cleaned.curve.select(~transit_mask(cleaned.curve.time, others, width))
         s = search.signal
         signal = measure(visible, s.period, s.t0, s.duration, s.sde)
         final.append(Search(signal, search.periods, search.power))

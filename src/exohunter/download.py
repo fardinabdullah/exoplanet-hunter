@@ -285,6 +285,32 @@ def get_light_curve(tic_id: int, max_sectors: int | None = None) -> LightCurve:
     return join([read_light_curve(_download_file(uris[s])) for s in chosen])
 
 
+def download_sector(tic_id: int, sector: int) -> Path:
+    """Return the light-curve file of one sector, downloading it if needed."""
+    for item in find_light_curves(tic_id):
+        if item["sector"] == sector:
+            return _download_file(item["uri"])
+    raise ValueError(f"TIC {tic_id} has no 2-minute light curve in sector {sector}.")
+
+
+def get_neighbour_rows(tic_id: int, radius_arcsec: float) -> list[dict[str, Any]]:
+    """Return the TESS Input Catalog rows around a star, including the star.
+
+    The search is a little wider than asked, because stars move over the years.
+    """
+    columns = ("ID", "ra", "dec", "pmRA", "pmDEC", "Tmag", "disposition")
+
+    def fetch() -> list[dict[str, Any]]:
+        star = _cached_json(f"tic_{tic_id}", lambda: None)
+        radius = (radius_arcsec + 60) / 3600
+        place = {"ra": star["ra"], "dec": star["dec"], "radius": radius}
+        rows = _mast("Mast.Catalogs.Tic.Cone", place)["data"]
+        return [{name: row.get(name) for name in columns} for row in rows]
+
+    get_star(tic_id)  # makes sure that the star's position is saved
+    return _cached_json(f"near_{tic_id}_{radius_arcsec:.0f}", fetch)
+
+
 def get_published_planets(tic_id: int) -> list[dict[str, Any]]:
     """Return published values for a star's planets, sorted by period.
 

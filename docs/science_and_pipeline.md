@@ -51,7 +51,7 @@ flowchart LR
 | Clean | Which changes are noise? | `clean.py` |
 | Search | Is there a repeating dip? | `search.py` |
 | Fit | How big is it, and how sure are we? | `fit.py` |
-| Vet | Could it be something else? | `vet.py` |
+| Vet | Could it be something else? | `vet.py`, `neighbours.py` |
 | Validate, report | Do we agree with published values? | `report.py` |
 
 ## Design decisions (Phase 0)

@@ -30,3 +30,29 @@ validation:
   - GJ 357
   - GJ 1132
   - TOI-700      # long periods, habitable-zone planet
+
+# Dips that follow-up teams traced to a neighbouring star ("NEB" in the ExoFOP
+# comments): the first 20 in TOI order, with a period of 0.5 to 13 days, that have
+# 2-minute data. Fixed before looking at any result. Each has its TIC number and
+# period in days, and the guilty star where the comments name it.
+impostors:
+  - {tic_id: 382302241, period: 1.5978}
+  - {tic_id: 260043723, period: 3.1386}
+  - {tic_id: 279740441, period: 0.7419, source: 279740439}
+  - {tic_id: 281979481, period: 0.5418}
+  - {tic_id: 277103955, period: 1.3091}
+  - {tic_id: 188593930, period: 1.4650}
+  - {tic_id: 13023738, period: 8.0635}
+  - {tic_id: 220396259, period: 0.9168}
+  - {tic_id: 207084429, period: 4.8958}
+  - {tic_id: 92359850, period: 4.1550, source: 92359852}
+  - {tic_id: 250386181, period: 1.4703}
+  - {tic_id: 219379012, period: 1.5465}
+  - {tic_id: 176984236, period: 1.7561, source: 176984248}
+  - {tic_id: 176778112, period: 1.3392}
+  - {tic_id: 325680697, period: 1.8249}
+  - {tic_id: 339733013, period: 5.6215, source: 339733023}
+  - {tic_id: 408159788, period: 2.3007}
+  - {tic_id: 117979694, period: 1.9784}
+  - {tic_id: 459942762, period: 0.5864}
+  - {tic_id: 44745077, period: 1.8756}

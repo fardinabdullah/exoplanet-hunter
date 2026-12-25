@@ -92,8 +92,9 @@ def show_planet(planet: PlanetResult) -> None:
         border="horizontal",
     )
     st.caption(
-        "We do not check whether the dip comes from a neighbouring star. A signal "
-        "that passes is only a candidate, unless it is already a confirmed planet."
+        "We cannot separate stars that are closer together than about 10 arcseconds. "
+        "A signal that passes is only a candidate, unless it is already a confirmed "
+        "planet."
     )
 
 

@@ -20,7 +20,8 @@ from exohunter.download import (
     get_star,
     resolve_target,
 )
-from exohunter.report import PlanetResult, StarResult, analyse
+from exohunter.neighbours import get_field
+from exohunter.report import PlanetResult, StarResult, analyse, sectors_used
 
 COMPARED = {
     "period": ("period_days", "pl_orbper"),
@@ -108,7 +109,9 @@ def run_star(job: tuple[str, bool, Path]) -> str:
     if path.exists():
         return f"{name}: already done"
     tic_id = resolve_target(name)
-    result = analyse(get_light_curve(tic_id), get_star(tic_id), mcmc)
+    raw = get_light_curve(tic_id)
+    field = get_field(tic_id, sectors_used(raw))
+    result = analyse(raw, get_star(tic_id), mcmc, field)
     rows = compare_star(name, result, get_published_planets(tic_id))
     path.write_text(json.dumps(rows, indent=1, default=float), encoding="utf-8")
     return f"{name}: " + ", ".join(f"{r['planet']} {r['status']}" for r in rows)

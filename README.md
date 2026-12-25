@@ -98,6 +98,32 @@ percentage is uncertain by up to about 14 points.
 **False alarms:** none in 18 real light curves turned upside down, which cannot
 contain transits. With so few, the true rate could still be up to about 15%.
 
+### Is it really the target star that dims?
+
+TESS pixels are large (21 arcseconds), so light from nearby stars mixes in. When
+one star dims, the centre of all the light moves away from it. We measure this
+tiny move to find out where the dimming star is.
+
+This was added after version 1.0, because of a real mistake. At L 98-59 the
+pipeline reported a 0.5-Earth "planet" with a 1.049-day period that passed every
+check. Now it is rejected: the dimming star is 47 arcseconds away from the target
+(4.8 sigma). This matches a known pair of eclipsing stars there
+([2025 study](https://arxiv.org/abs/2507.09343)).
+
+We then tested the check on real planets, and on 20 impostors that other
+astronomers traced to a neighbouring star:
+
+| | Passed | Unclear | Rejected | Dip too weak for our search |
+|---|---|---|---|---|
+| 22 real planets | 20 | 2 | **0** | |
+| 20 impostors | **0** | 6 | 8 | 6 |
+
+Four impostors have a guilty star named in the notes. Only one of those four was
+strong enough for our search, and the check picked the correct star. Most of the
+"unclear" impostors are too close to the target, or their dips are too weak.
+
+The full table is [results/neighbour_check.csv](results/neighbour_check.csv).
+
 ## Where we disagree with published values
 
 - **TOI-270 b, c and d:** our periods differ by 2 to 6 sigma (at most two and a
@@ -113,11 +139,8 @@ contain transits. With so few, the true rate could still be up to about 15%.
 
 ## Limitations
 
-- **Neighbouring stars are not checked.** TESS pixels are large (21 arcseconds),
-  so light from nearby stars mixes in. This caught us: at L 98-59 the pipeline
-  reports a 0.5-Earth "planet" with a 1.049-day period that passes every check.
-  It is not a planet. It matches a known pair of eclipsing stars about 54
-  arcseconds away ([2025 study](https://arxiv.org/abs/2507.09343)).
+- **Very close neighbours cannot be separated.** The check for neighbouring stars
+  does not work for stars closer than about 10 arcseconds, half a TESS pixel.
 - A signal that passes our checks is only a **candidate**. This project does not
   claim any new planet.
 - Orbits are assumed to be circles, and transits to be perfectly regular.
@@ -147,6 +170,7 @@ pip install --no-deps -e .
 | `streamlit run app/streamlit_app.py` | Start the web app |
 | `python -m exohunter.validate --mcmc` | Repeat the validation (about 30 minutes) |
 | `python -m exohunter.inject` | Repeat the injection and false-alarm tests (about an hour) |
+| `python -m exohunter.impostors` | Repeat the neighbouring-star test (about 10 minutes) |
 | `pytest` | Run the tests |
 
 The notebooks explain each step: [first light curve](notebooks/01_first_light_curve.ipynb),
@@ -158,7 +182,8 @@ To put the app online, see [docs/deploy.md](docs/deploy.md).
 
 This project uses public data from NASA's TESS mission, processed by the SPOC
 team and served by the MAST archive at STScI, and from the NASA Exoplanet Archive,
-operated by Caltech under contract with NASA.
+operated by Caltech under contract with NASA. The list of proven impostors comes
+from [ExoFOP-TESS](https://exofop.ipac.caltech.edu/tess/) and its follow-up teams.
 
 Main libraries: NumPy, SciPy, pandas, Matplotlib,
 [Astropy](https://www.astropy.org),

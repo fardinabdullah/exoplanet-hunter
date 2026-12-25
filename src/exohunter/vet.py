@@ -1,7 +1,7 @@
 """Check signals for signs of false positives (Phase 5).
 
-Passing every check does not prove that a signal is a planet. In particular we
-do not check whether the dip comes from another star close to the target.
+Passing every check does not prove that a signal is a planet. For example, we
+cannot separate the target from a star closer than about half a TESS pixel.
 """
 
 from dataclasses import dataclass
@@ -11,6 +11,7 @@ import numpy as np
 from exohunter.config import load_config
 from exohunter.download import LightCurve, Star
 from exohunter.fit import G_SUN, Fit, derived_samples
+from exohunter.neighbours import Field, measure_offset, possible_sources
 from exohunter.search import Signal, correlated_noise, in_transit, phase_days
 
 PASS, UNCLEAR, FAIL = "passed", "unclear", "failed"
@@ -140,7 +141,43 @@ def check_size(fit: Fit, star: Star) -> Check:
     return Check("planet size", status, f"{np.median(radius):.1f} Earth radii")
 
 
-def vet(curve: LightCurve, signal: Signal, fit: Fit, star: Star) -> list[Check]:
+def check_neighbours(
+    field: Field | None, signal: Signal, others: list[Signal]
+) -> Check:
+    """Check that the target dims, and not a star next to it."""
+    name = "neighbouring stars"
+    settings = load_config()["neighbours"]
+    offset = measure_offset(field.centroids, signal, others) if field else None
+    if field is None or offset is None:
+        return Check(name, UNCLEAR, "the centre of light could not be measured")
+    share = min(c.target_share for c in field.centroids)
+    # Neighbours pull the centre of light away from the target, so the target
+    # itself can have a small offset. Allow for that.
+    allowed = settings["min_offset_arcsec"] + (1 - share) * 2 * settings["pixel_arcsec"]
+    detail = (
+        f"the dimming star is {offset.distance:.1f} arcsec from the centre of light "
+        f"({offset.sigma:.1f} sigma)"
+    )
+    suspects = possible_sources(field, signal, offset)
+    names = ", ".join(
+        f"TIC {s.tic_id} at {s.distance:.0f} arcsec" for s in suspects[:2]
+    )
+    if offset.sigma > settings["offset_sigma"] and offset.distance > allowed:
+        return Check(name, FAIL, detail + (f"; best match: {names}" if names else ""))
+    if suspects:
+        more = f" and {len(suspects) - 2} more" if len(suspects) > 2 else ""
+        return Check(name, UNCLEAR, f"{detail}; cannot rule out {names}{more}")
+    return Check(name, PASS, detail)
+
+
+def vet(
+    curve: LightCurve,
+    signal: Signal,
+    fit: Fit,
+    star: Star,
+    field: Field | None = None,
+    others: list[Signal] | None = None,
+) -> list[Check]:
     """Run every check. Hide the transits of other planets in ``curve`` first."""
     return [
         check_odd_even(curve, signal),
@@ -148,6 +185,7 @@ def vet(curve: LightCurve, signal: Signal, fit: Fit, star: Star) -> list[Check]:
         check_shape(fit),
         check_duration(fit, star),
         check_size(fit, star),
+        check_neighbours(field, signal, others or []),
     ]
 
 

@@ -18,6 +18,7 @@ from exohunter.download import (
     resolve_target,
 )
 from exohunter.fit import Fit, derived_samples, quick_fit, run_mcmc, summarise
+from exohunter.neighbours import Field, get_field
 from exohunter.search import Search, Signal, search_planets, transit_mask
 from exohunter.vet import Check, verdict, vet
 
@@ -49,8 +50,13 @@ class StarResult:
     planets: list[PlanetResult]
 
 
-def analyse(raw: LightCurve, star: Star, mcmc: bool = False) -> StarResult:
+def analyse(
+    raw: LightCurve, star: Star, mcmc: bool = False, field: Field | None = None
+) -> StarResult:
     """Clean, search, fit and vet one light curve.
+
+    ``field`` describes the sky around the star. Without it, the check for
+    neighbouring stars stays unclear.
 
     With ``mcmc=False`` the fit takes seconds and its uncertainties are
     approximate. With ``mcmc=True`` it takes minutes and they are reliable.
@@ -61,12 +67,17 @@ def analyse(raw: LightCurve, star: Star, mcmc: bool = False) -> StarResult:
     planets = []
     for signal in signals:
         others = [s for s in signals if s is not signal]
-        curve = cleaned.curve.select(~transit_mask(cleaned.curve, others, width))
+        curve = cleaned.curve.select(~transit_mask(cleaned.curve.time, others, width))
         fit = (run_mcmc if mcmc else quick_fit)(curve, signal, star)
         values = {k: summarise(v) for k, v in derived_samples(fit, star).items()}
-        checks = vet(curve, signal, fit, star)
+        checks = vet(curve, signal, fit, star, field, others)
         planets.append(PlanetResult(signal, curve, fit, values, checks))
     return StarResult(star, raw, cleaned, searches, planets)
+
+
+def sectors_used(raw: LightCurve) -> list[int]:
+    """Return the sector numbers in a light curve."""
+    return [int(sector) for sector in np.unique(raw.sector)]
 
 
 def analyse_target(
@@ -74,7 +85,9 @@ def analyse_target(
 ) -> StarResult:
     """Download one star by name or TIC number and run the whole pipeline."""
     tic_id = resolve_target(name)
-    return analyse(get_light_curve(tic_id, max_sectors), get_star(tic_id), mcmc)
+    raw = get_light_curve(tic_id, max_sectors)
+    field = get_field(tic_id, sectors_used(raw))
+    return analyse(raw, get_star(tic_id), mcmc, field)
 
 
 def format_value(value: tuple[float, float, float]) -> str:

@@ -45,6 +45,13 @@ vet:
   duration_ratio: [0.3, 1.25, 1.6]   # observed / longest expected duration
   max_radius_earth: 25.0       # about 2.2 Jupiters; larger is probably a star
 
+neighbours:
+  search_radius_arcsec: 84   # four TESS pixels
+  pixel_arcsec: 21
+  offset_sigma: 3.0          # both limits must be passed for a failure
+  min_offset_arcsec: 10.0    # about half a pixel; smaller offsets are not reliable
+  output: results/neighbour_check.csv
+
 validate:
   period_tolerance: 0.01   # relative difference allowed for a match
   output: results/validation.csv
