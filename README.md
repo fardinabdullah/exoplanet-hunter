@@ -110,10 +110,11 @@ TESS pixels are large (21 arcseconds), so light from nearby stars mixes in. When
 one star dims, the centre of all the light moves away from it. We measure this
 tiny move to find out where the dimming star is.
 
-This was added after version 1.0, because of a real mistake. At L 98-59 the
-pipeline reported a 0.5-Earth "planet" with a 1.049-day period that passed every
-check. Now it is rejected: the dimming star is 47 arcseconds away from the target
-(4.8 sigma). This matches a known pair of eclipsing stars there
+This was added in version 1.1, because of a real mistake. At L 98-59 the full MCMC
+fit reported a 0.5-Earth "planet" with a 1.049-day period that passed every check.
+(The fast fit had already rejected it, because the dip looked too long.) Now both
+reject it: the dimming star is 47 arcseconds away from the target (4.8 sigma).
+This matches a known pair of eclipsing stars there
 ([2025 study](https://arxiv.org/abs/2507.09343)).
 
 We then tested the check on real planets, and on 20 impostors that other

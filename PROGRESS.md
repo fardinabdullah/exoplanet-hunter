@@ -148,7 +148,7 @@ reason is its known transit timing variations, which our model ignores.
 - The odd/even check wrongly failed WASP-8 b, because one transit was cut by a
   data gap. It now uses complete transits only.
 - L 98-59 gives an extra 1.049-day signal in three separate groups of sectors.
-  It passes our vetting but is not a planet: it matches a known eclipsing binary
+  With the full MCMC fit it passes our vetting, but it is not a planet: it matches a known eclipsing binary
   54 arcseconds away.
 
 **Open questions**
