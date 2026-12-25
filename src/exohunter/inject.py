@@ -12,12 +12,11 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from exohunter.clean import clean
 from exohunter.config import load_config, resolve_path
 from exohunter.download import LightCurve, Star, get_light_curve, get_star
 from exohunter.download import resolve_target as resolve
 from exohunter.fit import G_SUN, SUN_IN_EARTHS, TransitModel
-from exohunter.search import Signal, find_signal, phase_days, search_planets
+from exohunter.search import Signal, find_next, phase_days, search_planets
 from exohunter.search import transit_mask as mask_of
 
 _RAW: dict[str, LightCurve] = {}
@@ -73,7 +72,7 @@ def run_injection(job: dict[str, Any]) -> dict[str, Any]:
     raw = _RAW[name]
     t0 = float(np.nanmin(raw.time)) + job["phase"] * job["period"]
     curve, duration = inject(raw, star, job["radius"], job["period"], t0, job["impact"])
-    signal = find_signal(clean(curve).curve).signal
+    signal = find_next(curve)[1].signal
     return job | {
         "found_period": signal.period,
         "snr": signal.snr,
@@ -125,7 +124,7 @@ def upside_down(raw: LightCurve) -> LightCurve:
 def false_alarm(name: str) -> dict[str, Any]:
     """Search one real light curve that cannot contain transits."""
     raw = upside_down(without_planets(get_light_curve(resolve(name))))
-    signal = find_signal(clean(raw).curve).signal
+    signal = find_next(raw)[1].signal
     return {
         "star": name,
         "period": signal.period,

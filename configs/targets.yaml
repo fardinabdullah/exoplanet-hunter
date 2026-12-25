@@ -57,6 +57,15 @@ impostors:
   - {tic_id: 459942762, period: 0.5864}
   - {tic_id: 44745077, period: 1.8756}
 
+# Pulsating stars, to test the step that removes a star's own waves: the first 10,
+# in TIC order, that Antoci et al. (2019, MNRAS 490, 4040, Table A2) simply call
+# "delta Sct", with at least two sectors of 2-minute data and a known radius and
+# mass. Fixed before looking at their light. The step was developed on other stars:
+# TIC 23229805, and 441110063, 381857833, 364399376, 350563225 and 350431472, which
+# are the last five on the same list.
+pulsators: [38587180, 52258534, 66434034, 71334169, 80474886, 116157537, 150394126,
+            161172103, 183595451, 198035211]
+
 # TESS Objects of Interest (TOIs) that nobody has confirmed yet. The rule was
 # written before looking at any light curve or result of these stars. We take every
 # TOI that fits, so nobody picks favourites, and we report every one of them.

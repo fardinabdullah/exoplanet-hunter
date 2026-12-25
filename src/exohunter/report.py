@@ -127,6 +127,21 @@ def describe(planet: PlanetResult) -> str:
     )
 
 
+def explain_no_planet(best: Signal) -> str:
+    """Say in plain English why the strongest signal was not accepted."""
+    limits = load_config()["search"]
+    if best.snr >= limits["min_snr"] and best.sde >= limits["min_sde"]:
+        return (
+            f"The best signal repeats every {best.period:.2f} days, but the star's own "
+            "light waves can explain it, so it is not a transit."
+        )
+    return (
+        f"No planet signal is strong enough. The best one repeats every "
+        f"{best.period:.2f} days with SNR {best.snr:.1f} and SDE {best.sde:.1f}. "
+        f"We need at least {limits['min_snr']:g} for both."
+    )
+
+
 def vetting_table(planet: PlanetResult) -> pd.DataFrame:
     """Return the vetting checks as a table."""
     return pd.DataFrame(planet.checks)

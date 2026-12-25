@@ -25,6 +25,16 @@ search:
   max_planets: 4
   mask_width: 1.5           # mask this many durations around a found planet
 
+waves:                      # sine waves of a pulsating star, removed if they disturb
+  max_rounds: 10            # rounds of "remove the strongest, search again"; 0 = off
+  round_share: 0.5          # one round removes waves down to this part of the highest
+  max_waves: 100            # per star
+  bin_minutes: 10           # average points to make the wave search faster
+  cycles_per_day: [1, 70]   # slower: detrending removes it; faster: lost in the bins
+  min_strength: 5.0         # a wave must be this many times higher than the noise level
+  real_share: 0.5           # a dip is real if this part is left without the waves
+  orbit_waves: 20           # up to this many waves per orbit can come from the orbit
+
 fit:
   window_durations: 1.5   # fit data within this many durations of mid-transit
   density_scatter: 0.3    # looseness of the star-density prior, in ln(density)
@@ -70,3 +80,11 @@ candidates:                  # unconfirmed TOIs; the list is in targets.yaml
   output: results/toi_candidates.csv
   points_output: results/toi_transits.csv   # stacked, averaged data for the figure
   fakes: 20                   # fake planets hidden in the data of each TOI's star
+
+pulsators:                   # test on pulsating stars; the list is in targets.yaml
+  output: results/pulsating_stars.csv
+  fakes: 10                  # hidden fake planets per star
+  radius_range: [6, 20]      # Earth radii; these stars are large and bright
+  period_range: [1, 13]      # days
+  max_impact: 0.9
+  seed: 11

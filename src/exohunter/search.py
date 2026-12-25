@@ -1,5 +1,6 @@
 """Search for periodic transits with Box Least Squares (Phase 3)."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -9,6 +10,7 @@ from scipy.ndimage import median_filter
 from exohunter.clean import CleanResult, clean, robust_sigma
 from exohunter.config import load_config
 from exohunter.download import LightCurve
+from exohunter.waves import bin_time, find_waves, remove_waves
 
 
 @dataclass(frozen=True)
@@ -45,21 +47,6 @@ def in_transit(
 ) -> np.ndarray:
     """Return True for points within ``width`` durations centred on a transit."""
     return np.abs(phase_days(time, period, t0)) < width * duration / 2
-
-
-def bin_time(
-    time: np.ndarray, flux: np.ndarray, minutes: float
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Average the flux in time bins; return bin time, flux and point count."""
-    _, index = np.unique(
-        np.floor((time - time[0]) / (minutes / 1440)), return_inverse=True
-    )
-    count = np.bincount(index)
-    return (
-        np.bincount(index, time) / count,
-        np.bincount(index, flux) / count,
-        count,
-    )
 
 
 def period_grid(
@@ -185,7 +172,9 @@ def find_signal(curve: LightCurve) -> Search:
     return Search(signal, periods, power)
 
 
-def transit_mask(time: np.ndarray, signals: list[Signal], width: float) -> np.ndarray:
+def transit_mask(
+    time: np.ndarray, signals: Sequence[Signal], width: float
+) -> np.ndarray:
     """Return True for points inside a transit of any signal in the list."""
     mask = np.zeros(len(time), bool)
     for s in signals:
@@ -193,7 +182,7 @@ def transit_mask(time: np.ndarray, signals: list[Signal], width: float) -> np.nd
     return mask
 
 
-def is_leftover(signal: Signal, found: list[Signal], baseline: float) -> bool:
+def is_leftover(signal: Signal, found: Sequence[Signal], baseline: float) -> bool:
     """Return True if a signal repeats the period, or half or twice it, of another.
 
     After a deep dip is hidden, its edges can remain and look like a new signal.
@@ -207,29 +196,110 @@ def is_leftover(signal: Signal, found: list[Signal], baseline: float) -> bool:
     )
 
 
-def search_planets(raw: LightCurve) -> tuple[CleanResult, list[Search]]:
+def is_wave(curve: LightCurve, signal: Signal) -> bool:
+    """Return True if the star's own waves explain most of a dip.
+
+    We look for waves in the light outside the dips only, and let them predict the
+    light inside. They can predict the low part of a pulsation, but not a transit.
+    """
+    settings, dip = load_config(), (signal.period, signal.t0, signal.duration)
+    outside = ~in_transit(curve.time, *dip, settings["search"]["mask_width"])
+    waves = find_waves(curve.time[outside], curve.flux[outside])
+    flat = replace(curve, flux=curve.flux - waves.light(curve.time))
+    left = measure(flat, *dip, signal.sde).depth
+    return left < settings["waves"]["real_share"] * signal.depth
+
+
+def in_step(freq: np.ndarray, signals: Sequence[Signal], baseline: float) -> np.ndarray:
+    """Return True for waves that repeat with the orbit of a signal in the list.
+
+    They can be the changing light of a hot planet or of a close pair of stars.
+    Our checks must see this light, so it is not removed like a pulsation.
+    """
+    same = np.zeros(len(freq), bool)
+    for s in signals:
+        turns = freq * s.period
+        close = np.abs(turns - np.round(turns)) < 0.5 * s.period / baseline
+        same |= close & (turns < load_config()["waves"]["orbit_waves"])
+    return same
+
+
+def find_next(
+    raw: LightCurve,
+    found: Sequence[Signal] = (),
+    freq: Sequence[float] = (),
+    rounds: int | None = None,
+) -> tuple[CleanResult, Search, np.ndarray]:
+    """Search for one more planet; remove the star's own waves if they disturb.
+
+    Each round removes only the strongest waves and then searches again. A hidden
+    planet also makes small waves in the spectrum, and removing all waves at once
+    could remove the planet too.
+
+    Parameters
+    ----------
+    raw : LightCurve
+        A raw light curve.
+    found : sequence of Signal
+        The signals that we know already. Their transits are hidden.
+    freq : sequence of float
+        Frequencies of the waves that we remove already.
+    rounds : int, optional
+        Largest number of rounds; 0 never removes waves. The default is in
+        ``configs/default.yaml``.
+
+    Returns
+    -------
+    The cleaned light curve, the search, and the frequencies of all removed waves.
+    """
+    settings, width = load_config()["waves"], load_config()["search"]["mask_width"]
+    rounds = settings["max_rounds"] if rounds is None else rounds
+    detrended = clean(raw, in_transit=transit_mask(raw.time, found, width))
+    time = detrended.curve.time
+    hidden, baseline = transit_mask(time, found, width), float(np.ptp(time))
+    for rounds_left in range(rounds, -1, -1):
+        cleaned = remove_waves(detrended, freq, hidden)
+        visible = cleaned.curve.select(~hidden)
+        search = find_signal(visible)
+        signal = search.signal
+        if signal.detected and not is_leftover(signal, found, baseline):
+            if rounds == 0 or not is_wave(visible, signal):
+                return cleaned, search, freq
+        if rounds_left == 0:
+            break
+        most = settings["max_waves"] - len(freq)
+        waves = find_waves(visible.time, visible.flux, settings["round_share"], most)
+        new = waves.freq[~in_step(waves.freq, found, baseline)]
+        if len(new) == 0:
+            break
+        freq = np.append(freq, new)
+    failed = replace(search, signal=replace(signal, detected=False))
+    return cleaned, failed, freq
+
+
+def search_planets(
+    raw: LightCurve, rounds: int | None = None
+) -> tuple[CleanResult, list[Search]]:
     """Clean a raw light curve and search it again and again for planets.
 
     After each detection we clean again with its transits protected, hide them,
     and search the rest. The last search in the list is the first failure, or
-    the final detection if ``max_planets`` was reached.
+    the final detection if ``max_planets`` was reached. ``rounds`` limits the
+    removal of the star's own waves, see :func:`find_next`.
     """
     settings = load_config()["search"]
     width = settings["mask_width"]
-    cleaned, searches, found = clean(raw), [], []
-    times = cleaned.curve.time
+    searches, found, freq = [], [], ()
     while len(found) < settings["max_planets"]:
-        hidden = transit_mask(cleaned.curve.time, found, width)
-        search = find_signal(cleaned.curve.select(~hidden))
-        if is_leftover(search.signal, found, float(np.ptp(times))):
-            leftover = replace(search.signal, detected=False)
-            searches.append(replace(search, signal=leftover))
-            break
+        cleaned, search, freq = find_next(raw, found, freq, rounds)
         searches.append(search)
         if not search.signal.detected:
             break
         found.append(search.signal)
+    if len(found) == settings["max_planets"]:
         cleaned = clean(raw, in_transit=transit_mask(raw.time, found, width))
+        hidden = transit_mask(cleaned.curve.time, found, width)
+        cleaned = remove_waves(cleaned, freq, hidden)
     # Measure every signal again in the final light curve.
     final = []
     for index, search in enumerate(searches):

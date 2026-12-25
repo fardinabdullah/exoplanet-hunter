@@ -50,9 +50,47 @@ flowchart LR
 | Download | What did TESS see? | `download.py` |
 | Clean | Which changes are noise? | `clean.py` |
 | Search | Is there a repeating dip? | `search.py` |
+| Waves (inside the search) | Is it only the star's own rhythm? | `waves.py` |
 | Fit | How big is it, and how sure are we? | `fit.py` |
 | Vet | Could it be something else? | `vet.py`, `neighbours.py` |
 | Validate, report | Do we agree with published values? | `report.py` |
+
+## Stars that pulsate
+
+Some stars swell and shrink, or ripple, in a steady rhythm. Their light then goes up
+and down like a sine wave, or like many sine waves together. This confuses a search
+for planets in two ways:
+
+- **The low part of a wave looks like a transit.** TIC 23229805 fades every 0.189
+  days. Our search starts at 0.5 days, so it reported 3 x 0.189 = 0.567 days.
+- **A real planet stays hidden**, because the waves are stronger than its dip.
+
+```
+ brightness
+   /\      /\      /\      /\      a pulsating star: smooth and regular
+  /  \    /  \    /  \    /  \
+ /    \__/    \__/    \__/    \
+ _____    _______________    _____
+      |__|               |__|       a transit: a sudden box in a flat line
+```
+
+Three facts help us to tell them apart:
+
+1. **A spectrum shows every wave.** A Fourier transform tells us how high a sine wave
+   of each speed is. A wave counts only if it is 5 times higher than the noise.
+2. **A wave can be predicted from the light around the dip. A transit cannot.** So we
+   hide the dips, fit the waves to the rest, and let them predict the hidden part. If
+   less than half of the dip is left, it was only a wave.
+3. **Light that repeats with an orbit is not a pulsation.** A hot planet, or a second
+   star, also changes the light a few times per orbit. We never remove those waves,
+   because our checks must see them.
+
+The waves are removed step by step, the highest first, with a new planet search in
+between. A transit is also a sum of (small) sine waves. If we removed all waves at once,
+we could remove the planet too.
+
+The idea of subtracting pulsations before a transit search is not new. For example,
+[Hey et al. 2021](https://arxiv.org/abs/2108.03785) did it for Kepler stars.
 
 ## Design decisions (Phase 0)
 

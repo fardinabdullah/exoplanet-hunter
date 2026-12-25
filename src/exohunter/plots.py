@@ -10,10 +10,12 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from exohunter.clean import CleanResult, clean, robust_sigma, split_at_gaps
+from exohunter.config import load_config
 from exohunter.download import LightCurve, Star
 from exohunter.fit import Fit, TransitModel, derived_samples, summarise
 from exohunter.inject import completeness
 from exohunter.search import Search, Signal, phase_days
+from exohunter.waves import bin_time, noise_level, spectrum
 
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
 INK, MUTED, GRID = "#191919", "#666666", "#e4e4e4"
@@ -172,6 +174,48 @@ def plot_folded(
     ax.set(title=title, xlabel="Hours from mid-transit", ylabel="Flux change (ppm)")
     ax.legend(loc="lower right", bbox_to_anchor=(1, 1), ncols=2)
     return ax.figure
+
+
+def plot_spectrum(curve: LightCurve, title: str) -> Figure:
+    """Plot how high a sine wave is at every frequency, with our limit for a wave."""
+    settings = load_config()["waves"]
+    minutes, (low, high) = settings["bin_minutes"], settings["cycles_per_day"]
+    time, flux, _ = bin_time(curve.time, curve.flux, minutes)
+    freq, height = spectrum(time, flux, minutes / 1440)
+    use = (freq >= low) & (freq <= high)
+    freq, height = freq[use], height[use] * 1e6
+    limit = settings["min_strength"] * noise_level(freq, height)
+    figure, axes = new_figure(size=(9, 3))
+    ax = axes[0, 0]
+    ax.plot(freq, height, color=BLUE, lw=0.7, rasterized=True)
+    ax.plot(freq, limit, color=ORANGE, lw=2, label="limit for a clear wave")
+    ax.set(xlabel="Waves per day", ylabel="Height (ppm)", title=title)
+    ax.legend(loc="upper right")
+    return figure
+
+
+def plot_waves(
+    before: CleanResult, after: CleanResult, searches: list[Search], title: str
+) -> Figure:
+    """Show how a search changes when the star's own waves are removed.
+
+    ``before`` and ``after`` are the light curve with and without the waves, and
+    ``searches`` holds the first search of each.
+    """
+    figure, axes = new_figure(2, 2, (11, 7))
+    figure.suptitle(title, x=0.01, ha="left")
+    curve, waves = before.curve, after.trend / before.trend - 1
+    start = curve.time[0] + 1
+    part = (curve.time > start) & (curve.time < start + 1.5)
+    hours, ax = (curve.time[part] - start) * 24, axes[0, 0]
+    _points(ax, hours, (curve.flux[part] - 1) * 1e6, BLUE, ms=3)
+    ax.plot(hours, waves[part] * 1e6, color=ORANGE, lw=2, label="waves that we remove")
+    ax.set(xlabel="Hours", ylabel="Flux change (ppm)", title="1. The star pulsates")
+    ax.legend(loc="lower right", bbox_to_anchor=(1, 1))
+    plot_periodogram(searches[0], "2. Search with the waves", axes[0, 1])
+    plot_periodogram(searches[1], "3. Search without the waves", axes[1, 0])
+    plot_folded(after.curve, searches[1].signal, "4. The new dip", axes[1, 1])
+    return figure
 
 
 def plot_planets(curve: LightCurve, signals: list[Signal], title: str) -> Figure:

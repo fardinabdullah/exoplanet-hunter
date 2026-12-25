@@ -18,6 +18,7 @@ from exohunter.report import (
     StarResult,
     analyse_target,
     describe,
+    explain_no_planet,
     format_value,
 )
 
@@ -145,12 +146,9 @@ def show_star(name: str, result: StarResult) -> None:
             )
         show_planet(planets[chosen])
     else:
-        best = result.searches[0].signal
         st.info(
-            f"No planet signal is strong enough. The best one repeats every "
-            f"{best.period:.2f} days with SNR {best.snr:.1f} and SDE {best.sde:.1f}. "
-            "We need at least 7 for both. This does not mean that the star has no "
-            "planets: most orbits never cross the star from our view."
+            f"{explain_no_planet(result.searches[0].signal)} This does not mean that "
+            "the star has no planets: most orbits never cross the star from our view."
         )
     show_published(star.tic_id)
     st.subheader("How we got here")
@@ -161,6 +159,12 @@ def show_star(name: str, result: StarResult) -> None:
         show(
             plots.plot_cleaning(result.cleaned, name), "Flux before and after cleaning"
         )
+        for step in result.cleaned.log:
+            if step.name == "remove waves":
+                st.caption(
+                    "This star pulsates: its light has its own waves. We removed "
+                    f"{step.note}, so that they cannot hide a planet or look like one."
+                )
         st.dataframe(
             pd.DataFrame(result.cleaned.log), hide_index=True, alt="Cleaning log"
         )
