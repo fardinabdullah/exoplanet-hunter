@@ -65,3 +65,8 @@ inject:
   seed: 7
   output: results/injection_recovery.csv
   false_alarm_output: results/false_alarms.csv
+
+candidates:                  # unconfirmed TOIs; the list is in targets.yaml
+  output: results/toi_candidates.csv
+  points_output: results/toi_transits.csv   # stacked, averaged data for the figure
+  fakes: 20                   # fake planets hidden in the data of each TOI's star

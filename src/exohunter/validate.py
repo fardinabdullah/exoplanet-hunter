@@ -68,11 +68,7 @@ def compare_star(
             "sectors": len(np.unique(result.raw.sector)),
             "baseline_days": round(baseline, 1),
         }
-        for label, (_, column) in COMPARED.items():
-            row[f"{label}_published"] = planet[column]
-            errors = [planet.get(f"{column}err{i}") for i in (1, 2)]
-            known = [abs(e) for e in errors if e is not None]
-            row[f"{label}_published_err"] = max(known) if known else None
+        row |= published_values(planet)
         if found:
             used.append(found)
             row |= measured(found)
@@ -85,6 +81,17 @@ def compare_star(
                 | measured(extra)
             )
     return rows
+
+
+def published_values(planet: dict[str, Any]) -> dict[str, Any]:
+    """Return the Exoplanet Archive's values for one planet as table columns."""
+    row: dict[str, Any] = {}
+    for label, (_, column) in COMPARED.items():
+        row[f"{label}_published"] = planet[column]
+        errors = [planet.get(f"{column}err{i}") for i in (1, 2)]
+        known = [abs(e) for e in errors if e is not None]
+        row[f"{label}_published_err"] = max(known) if known else None
+    return row
 
 
 def measured(planet: PlanetResult) -> dict[str, Any]:

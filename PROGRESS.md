@@ -226,3 +226,84 @@ hand.
 
 **Released:** `v1.1` on 2026-12-25, with the check for neighbouring stars and the
 link to the live app.
+
+## 2026-12-25 — Extension 1: unconfirmed TESS candidates
+
+**Idea:** a TESS Object of Interest (TOI) is a dip that could be a planet. If we choose
+stars after seeing the results, we keep only the nice ones. So we wrote a fixed rule,
+pushed it to GitHub, and only then ran the pipeline.
+
+**Done**
+- `candidates.py`: applies the rule, runs the pipeline with the fast fit and with the
+  full MCMC fit, and compares the results with the TOI list and the NASA Exoplanet
+  Archive.
+- Two extra tests, to understand the misses: a look at the listed transit times, and 20
+  fake planets hidden in the data of each star.
+- `results/toi_candidates.csv`, `results/toi_transits.csv` and notebook 06.
+
+**Key results (nine TOIs, all reported)**
+
+| TOI | Result (full fit) | Checks that were not passed | Fake planets found |
+|---|---|---|---|
+| 880.01 | passed | none | 20 of 20 |
+| 883.01 | passed | none | 20 of 20 |
+| 1718.01 | passed | none | 19 of 20 |
+| 5708.01 | failed | failed: V shape; unclear: duration, size, neighbours | 19 of 20 |
+| 1783.01 | not found | no signal to check | 0 of 20 |
+| 2123.01 | not found | no signal to check | 0 of 20 |
+| 4451.01 | not found | no signal to check | 0 of 20 |
+| 5088.01 | not found | no signal to check | 3 of 20 |
+| 6058.01 | not found | no signal to check | 0 of 20 |
+
+- With the fast fit, 5708.01 is "unclear". All other results are the same.
+- For the four that we found, the periods agree with the TOI list within 1.6 sigma and
+  the radii within 1 sigma. The radius of 5708.01 (25 ± 18 Earths) is not usable.
+- Other signals of the same stars: 880.02 and 880.03 are found, but "unclear", because we
+  cannot rule out a star 8 arcseconds away. 5088.02 is not found. An extra 0.567-day
+  signal at the star of 4451.01 is rejected: the star pulsates.
+- We ran everything twice, and every signal got exactly the same numbers.
+
+**A surprise: three of them are already planets**
+- The TOI list still says "planet candidate" for 880.01, 883.01 and 1718.01, but the
+  NASA Exoplanet Archive lists them as confirmed. We saw this after our results were
+  fixed, and we did not change the list. So none of the six TOIs that are really
+  unconfirmed passed our checks.
+- It became a blind test. Radii in Earths, ours and then the papers': 4.89 ± 0.33 and
+  4.95 ± 0.20 (TOI-880 c), 7.13 ± 0.40 and 7.17 ± 0.48 (TOI-883 b), 4.06 ± 0.25 and
+  4.11 ± 0.27 (TOI-1718 b). The papers also use TESS data, so this tests our method and
+  not the data.
+- Three ways to confirm a planet: the star's spectrum changes during the transit
+  ([TOI-880 c](https://arxiv.org/abs/2507.16194)), the planet's mass from radial
+  velocities ([TOI-883 b](https://arxiv.org/abs/2602.16646)), or statistics that leave
+  less than a 1% chance of a false positive
+  ([TOI-883 b and TOI-1718 b](https://arxiv.org/abs/2603.22597)).
+
+**Where we disagree, and why**
+- 1718.01: our dip is 1808 ± 30 ppm (list: 1907 ± 17) and lasts 2.95 ± 0.02 hours (list:
+  2.75 ± 0.05). The 2026 paper gives 3.00 ± 0.05 hours, like us. Our depth is the same in
+  every sector and with other cleaning windows, so we do not know why the list is deeper.
+- 880.01: transits come 11 ± 4 minutes later than the list predicts (2.7 sigma).
+- TOI-880 c: the 2025 paper gives a duration of 2.34 ± 0.05 hours, and we give
+  2.69 ± 0.03. Both are right: the paper counts only the time when the whole planet is in
+  front of the star. Counted like this, ours is 2.37 ± 0.05 hours.
+- 880.02: our period (2.5732 days) agrees with the TOI list, but not with the 2025 paper
+  (2.5757 days, 8.6 sigma). With the paper's period, the signal in our data gets weaker
+  (SNR 11 instead of 18).
+
+**What we learned**
+- The rule promised about 8 of 9, and we found 4. Its fake planets were hidden around two
+  quiet stars. Around these nine stars we find 81 of 180, which predicts 4 of 9.
+- 1783.01 should give a clear dip of about 6 sigma, but we see none in three sectors.
+- 4451.01 and 5088.01 do show a dip at the listed times (SNR 11 and 9). The search missed
+  4451.01 because it stops when the strongest signal is left over from a pulsation.
+- The notes of the ExoFOP follow-up teams, which we read last, name the same problems: a
+  V shape and a close neighbour for 5708.01, and changing stars for 2123.01 and 4451.01.
+  They also say that 5088.01 may be a pair of eclipsing stars. We could not test this.
+
+**What we did not check:** masses (radial velocities), very sharp images, spectra of the
+stars. Stars closer than about 10 arcseconds cannot be separated.
+
+**Open questions**
+- Why is the dip of 1718.01 deeper in the TOI list?
+- Should the search go on after it meets a star's own pulsation? This needs a new
+  validation, so we did not change it here.

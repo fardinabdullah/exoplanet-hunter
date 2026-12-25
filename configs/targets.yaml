@@ -70,6 +70,8 @@ toi_candidates:
     # brighter. With fewer than 3 sectors the planet counts as smaller, by a factor
     # (sectors / 3)^(1/4), because fewer transits give a weaker signal.
     min_recovery: 0.8
+  # We saw only after the results were fixed that papers have already confirmed 880.01,
+  # 883.01 and 1718.01. The list stays as the rule chose it.
   list:
     - {toi: 880.01, tic_id: 34077285}
     - {toi: 883.01, tic_id: 123846039}

@@ -16,6 +16,7 @@ from exohunter.vet import (
     check_secondary,
     check_shape,
     check_size,
+    overall,
     verdict,
 )
 
@@ -83,6 +84,14 @@ def test_verdict_is_careful():
     assert "does not prove" in verdict([Check("a", PASS, "")])
     assert "unclear: b" in verdict([Check("a", PASS, ""), Check("b", UNCLEAR, "")])
     assert "failed c" in verdict([Check("b", UNCLEAR, ""), Check("c", FAIL, "")])
+
+
+@pytest.mark.parametrize(
+    ("results", "worst"),
+    [([PASS, PASS], PASS), ([PASS, UNCLEAR], UNCLEAR), ([FAIL, UNCLEAR, PASS], FAIL)],
+)
+def test_overall_is_the_worst_result(results, worst):
+    assert overall([Check("a", result, "") for result in results]) == worst
 
 
 @pytest.mark.parametrize(

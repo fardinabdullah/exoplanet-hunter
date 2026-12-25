@@ -81,7 +81,7 @@ phase: update `PROGRESS.md`, commit, push, and stop until I say OK.
 - [x] Tag `v1.0` and create a GitHub Release.
 
 ## Optional extensions (only after v1.0, ask me first)
-- [ ] Search a few TESS Objects of Interest (TOIs) that are not yet confirmed,
+- [x] Search a few TESS Objects of Interest (TOIs) that are not yet confirmed,
       and report them honestly as candidates.
 - [ ] A small CNN that classifies phase-folded transits as planet vs false
       positive, compared with the rule-based vetting.

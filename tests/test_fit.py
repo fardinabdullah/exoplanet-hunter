@@ -6,10 +6,12 @@ from exohunter.download import Star
 from exohunter.fit import (
     NAMES,
     Fit,
+    FitData,
     TransitModel,
     density_prior,
     derived_samples,
     in_bounds,
+    mid_transit_depth,
     quick_fit,
     run_mcmc,
     scaled_orbit,
@@ -114,3 +116,19 @@ def test_star_density_helps_only_when_it_is_known(transit):
     unknown = Star(0, 9, 5800, 100, np.nan, np.nan, np.nan, np.nan)
     assert density_prior(unknown) is None
     np.testing.assert_allclose(quick_fit(*transit, unknown).best, free.best)
+
+
+def test_mid_transit_depth_is_the_blocked_light_at_the_centre():
+    data = FitData(np.zeros(1), np.ones(1), np.ones(1), 0.2, 1.0)
+
+    def depth(b, q1, level=1.0):
+        theta = np.array([13.0, 3.5, 0.1, b, np.log(0.12), q1, 0.3, level])
+        fit = Fit(np.tile(theta, (5, 1)), theta, data, 0, 0, 0, True, "")
+        return mid_transit_depth(fit, draws=3)
+
+    # A star that is equally bright everywhere: the radius ratio squared.
+    assert depth(0.2, q1=0.0) == pytest.approx([0.01] * 3, rel=1e-3)
+    assert depth(0.2, q1=0.0, level=1.01) == pytest.approx([0.01] * 3, rel=1e-3)
+    # A real star is brightest at its centre and faint at its edge.
+    assert np.all(depth(0.0, q1=0.4) > 0.0105)
+    assert np.all(depth(0.95, q1=0.4) < 0.0095)

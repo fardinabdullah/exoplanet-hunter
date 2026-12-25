@@ -331,3 +331,36 @@ def plot_completeness(
     axes[0, 0].set_ylabel("Planet radius (Earths)")
     figure.colorbar(image, ax=axes[0].tolist(), label="Fraction recovered")
     return figure
+
+
+def plot_candidates(table: pd.DataFrame, points: pd.DataFrame, cols: int = 3) -> Figure:
+    """Show the stacked transits of every chosen TOI, and our result in words.
+
+    ``table`` and ``points`` are the two files that ``exohunter.candidates`` saves.
+    """
+    chosen = table[table["chosen"].astype(bool)]
+    rows = -(-len(chosen) // cols)
+    figure, axes = new_figure(rows, cols, (3.3 * cols, 2.6 * rows + 0.4))
+    for ax in axes.flat[len(chosen) :]:
+        ax.set_visible(False)
+    for ax, (_, toi) in zip(axes.flat, chosen.iterrows(), strict=False):
+        part = points[points["toi"] == toi["toi"]]
+        data, model = (part[part["kind"] == kind] for kind in ("data", "model"))
+        depth = -toi["depth_toi"]
+        ax.axhline(depth, color=MUTED, lw=1.3, ls=(0, (5, 3)), label="TOI list")
+        options = {"fmt": "o", "ms": 4, "color": ORANGE, "lw": 1.1, "label": "data"}
+        ax.errorbar(data["hours"], data["ppm"], data["ppm_err"], **options)
+        x, y = model["hours"], model["ppm"]
+        ax.plot(x, y, color=INK, lw=1.8, zorder=3, label="our model")
+        ax.set_title(f"TOI {toi['toi']:.2f} ({toi['period_toi']:.2f} d)", fontsize=10)
+        ax.set_title(toi["result"], loc="right", fontsize=10, fontweight="bold")
+        if isinstance(toi.get("published_name"), str):  # empty for other TOIs
+            note = f"confirmed\nby others:\n{toi['published_name']}"
+            ax.text(0.03, 0.5, note, transform=ax.transAxes, va="center", fontsize=8)
+    for ax in axes[-1]:
+        ax.set_xlabel("Hours from mid-transit")
+    for ax in axes[:, 0]:
+        ax.set_ylabel("Flux change (ppm)")
+    handles = axes[0, 0].get_legend_handles_labels()
+    figure.legend(*handles, loc="outside upper right", ncols=3)
+    return figure

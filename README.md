@@ -131,6 +131,65 @@ strong enough for our search, and the check picked the correct star. Most of the
 
 The full table is [results/neighbour_check.csv](results/neighbour_check.csv).
 
+### Unconfirmed candidates
+
+A TESS Object of Interest (TOI) is a dip that could be a planet. We ran the finished
+pipeline on nine of them. A fixed rule in
+[configs/targets.yaml](configs/targets.yaml) chose them before we saw any result. It
+takes every "planet candidate" with a period of 1 to 13 days in the
+[public TOI list](https://exofop.ipac.caltech.edu/tess/view_toi.php) (25 December 2026)
+that we should be able to find, according to our fake-planet test.
+
+**We do not claim any planet here. A signal that passes our checks is only a
+candidate.**
+
+![Stacked transits of the nine TOIs, with our result](docs/figures/06_candidates.png)
+
+**We found four of the nine: three passed all six checks, and one failed.**
+
+| TOI | Checks (full MCMC fit) | Period (days) | Depth (ppm) | Radius (Earths) | Radius in the TOI list |
+|---|---|---|---|---|---|
+| 880.01 | all passed | 6.38733 ± 0.00008 | 3527 ± 72 | 4.89 ± 0.33 | 5.04 ± 0.33 |
+| 883.01 | all passed | 10.0587 ± 0.0009 | 4755 ± 88 | 7.13 ± 0.40 | 7.18 ± 0.38 |
+| 1718.01 | all passed | 5.58713 ± 0.00006 | 1808 ± 30 | 4.06 ± 0.25 | 4.24 ± 0.25 |
+| 5708.01 | failed: V shape; unclear: duration, size, neighbours | 2.69535 ± 0.00005 | 739 ± 77 | 25 ± 18 | 5 ± 10 |
+
+- **The three that passed are already known planets.** The TOI list still calls them
+  candidates, but papers have confirmed or statistically validated them: TOI-880 c
+  ([2025](https://arxiv.org/abs/2507.16194)), TOI-883 b and TOI-1718 b
+  ([2026](https://arxiv.org/abs/2603.22597)). We noticed this only after our results
+  were fixed, so it was a blind test. Our radii agree with the papers within 1.3%.
+- **None of the other six passed.** TOI 5708.01 has a V-shaped dip, so the object only
+  touches the edge of its star. Pairs of stars often look like this, and the radius
+  cannot be measured. With the fast fit, which the web app uses, this TOI is
+  "unclear". The other results are the same with both fits.
+
+**We missed five.** "Not found" does not mean "not real":
+
+| TOI | Depth in the TOI list (ppm) | Dip at the listed times (ppm) | Similar fake planets found | Why we missed it |
+|---|---|---|---|---|
+| 1783.01 | 465 ± 48 | 78 ± 74 | 0 of 20 | We see no dip in our three sectors |
+| 2123.01 | 2122 ± 143 | 1295 ± 490 | 0 of 20 | The star's own changes are too strong |
+| 4451.01 | 1035 ± 37 | 846 ± 80 | 0 of 20 | The dip is there, but the star pulsates, and our search stopped at that stronger signal |
+| 5088.01 | 822 ± 876 | 609 ± 68 | 3 of 20 | The dip is there, but four transits do not stand out enough |
+| 6058.01 | 592 ± 1782 | 503 ± 119 | 0 of 20 | Too weak for our one sector of data |
+
+**What this taught us:** the rule promised about 8 of 9, because its fake planets were
+hidden around two quiet stars. Around these nine stars we find only 81 of 180 similar
+fake planets, which predicts 4 of 9. A test on one star does not tell us what we can
+find around another.
+
+**Where we disagree with the TOI list:** our dip for TOI 1718.01 is 5% less deep (2.9
+sigma) and 12 minutes longer (4.1 sigma). The 2026 paper supports our duration, but we
+have not found out why the depth differs. The transits of TOI 880.01 come 11 ± 4
+minutes later than the list predicts (2.7 sigma).
+
+**What we did not check:** the masses (they need radial velocities), very sharp images
+that could show a close companion star, and spectra of the stars.
+
+The full table is [results/toi_candidates.csv](results/toi_candidates.csv). It also has
+three more TOIs and one rejected signal of the same stars.
+
 ## Where we disagree with published values
 
 - **TOI-270 b, c and d:** our periods differ by 2 to 6 sigma (at most two and a
@@ -151,6 +210,8 @@ The full table is [results/neighbour_check.csv](results/neighbour_check.csv).
 - A signal that passes our checks is only a **candidate**. This project does not
   claim any new planet.
 - Orbits are assumed to be circles, and transits to be perfectly regular.
+- **Restless stars are hard.** A star that pulsates or changes strongly can hide a
+  planet, and our search can then stop too early.
 - After the first validation, two radii were too large (TOI-270 d and TOI-132 b).
   We then added the star's known density to the fit, a standard method. So the
   validation stars also helped to improve the pipeline, and they are not a fully
@@ -178,19 +239,24 @@ pip install --no-deps -e .
 | `python -m exohunter.validate --mcmc` | Repeat the validation (about 30 minutes) |
 | `python -m exohunter.inject` | Repeat the injection and false-alarm tests (about an hour) |
 | `python -m exohunter.impostors` | Repeat the neighbouring-star test (about 10 minutes) |
+| `python -m exohunter.candidates --choose` | Apply the rule to the TOI list again (the list changes with time) |
+| `python -m exohunter.candidates` | Repeat the analysis of the nine TOIs (about 10 minutes) |
 | `pytest` | Run the tests |
 
 The notebooks explain each step: [first light curve](notebooks/01_first_light_curve.ipynb),
 [cleaning](notebooks/02_cleaning.ipynb), [search](notebooks/03_search.ipynb),
-[fitting](notebooks/04_fitting.ipynb) and [validation](notebooks/05_validation.ipynb).
+[fitting](notebooks/04_fitting.ipynb), [validation](notebooks/05_validation.ipynb) and
+[unconfirmed candidates](notebooks/06_candidates.ipynb).
 How the app was put online: [docs/deploy.md](docs/deploy.md).
 
 ## Credits
 
 This project uses public data from NASA's TESS mission, processed by the SPOC
 team and served by the MAST archive at STScI, and from the NASA Exoplanet Archive,
-operated by Caltech under contract with NASA. The list of proven impostors comes
-from [ExoFOP-TESS](https://exofop.ipac.caltech.edu/tess/) and its follow-up teams.
+operated by Caltech under contract with NASA. The TOI list and the list of proven
+impostors come from [ExoFOP-TESS](https://exofop.ipac.caltech.edu/tess/)
+([DOI](https://doi.org/10.26134/ExoFOP5)), also operated by Caltech for NASA, and its
+follow-up teams.
 
 Main libraries: NumPy, SciPy, pandas, Matplotlib,
 [Astropy](https://www.astropy.org),
