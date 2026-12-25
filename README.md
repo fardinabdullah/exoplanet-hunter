@@ -1,5 +1,6 @@
 # Exoplanet Hunter
 
+[![Open the app](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://exoplanet-hunter-tess.streamlit.app)
 [![CI](https://github.com/fardinabdullah/exoplanet-hunter/actions/workflows/ci.yml/badge.svg)](https://github.com/fardinabdullah/exoplanet-hunter/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
@@ -9,6 +10,11 @@ NASA TESS data, and measures their period and size with uncertainties.**
 
 It found 22 of the 25 transiting planets in a test on 18 stars, and all 22
 measured radii agree with the published values within 1.2 sigma.
+
+**Try it online: <https://exoplanet-hunter-tess.streamlit.app>**
+
+Type the name of a star, for example TOI-270, and the app searches for its
+planets. If the app is asleep, wake it with one click.
 
 ![Transit of WASP-62 b with the best model](docs/figures/04_fit.png)
 
@@ -167,7 +173,7 @@ pip install --no-deps -e .
 |---|---|
 | `python -m exohunter.report "WASP-62"` | Search one star (about a minute) |
 | `python -m exohunter.report "WASP-62" --mcmc` | The same, with full MCMC uncertainties |
-| `streamlit run app/streamlit_app.py` | Start the web app |
+| `streamlit run app/streamlit_app.py` | Start the web app on your own computer |
 | `python -m exohunter.validate --mcmc` | Repeat the validation (about 30 minutes) |
 | `python -m exohunter.inject` | Repeat the injection and false-alarm tests (about an hour) |
 | `python -m exohunter.impostors` | Repeat the neighbouring-star test (about 10 minutes) |
@@ -176,7 +182,7 @@ pip install --no-deps -e .
 The notebooks explain each step: [first light curve](notebooks/01_first_light_curve.ipynb),
 [cleaning](notebooks/02_cleaning.ipynb), [search](notebooks/03_search.ipynb),
 [fitting](notebooks/04_fitting.ipynb) and [validation](notebooks/05_validation.ipynb).
-To put the app online, see [docs/deploy.md](docs/deploy.md).
+How the app was put online: [docs/deploy.md](docs/deploy.md).
 
 ## Credits
 

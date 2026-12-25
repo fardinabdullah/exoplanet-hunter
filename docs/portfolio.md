@@ -26,6 +26,8 @@ published values.
 **Proof:** in a test on 18 stars, the pipeline found 22 of 25 known transiting
 planets, and all 22 measured sizes agree with published values within 1.2 sigma.
 I also hid 720 fake planets in real data to measure what it can and cannot find.
+Try it: <https://exoplanet-hunter-tess.streamlit.app>
+
 Code and results: <https://github.com/fardinabdullah/exoplanet-hunter>
 
 **Tools:** Python, NumPy, SciPy, pandas, Matplotlib, Astropy, emcee, Streamlit

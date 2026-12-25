@@ -173,8 +173,8 @@ Community Cloud with the owner's GitHub account.
 
 **Released:** `v1.0` on 2026-12-25.
 
-**Still open:** the owner reports that the app is online. Its address is not in the
-README yet, and the live version has not been tested (issue 8).
+**Still open at that time:** the app was not online yet (issue 8). See the last
+entry below.
 
 ## 2026-12-25 — After v1.0: check for neighbouring stars
 
@@ -201,3 +201,25 @@ two minutes. A dip of depth *d* from a star at distance *x* moves the centre by
 - The limits (3 sigma and 10 arcseconds) were set after seeing the first tests on
   L 98-59 and a few planets, but before the impostor test.
 - Weak dips give large position errors, so some real small planets are "unclear".
+
+## 2026-12-25 — Phase 7 finished: the app is online
+
+**Done**
+- The app is online at <https://exoplanet-hunter-tess.streamlit.app>. Anyone can open it
+  without an account.
+- `docs/deploy.md` now has the real steps, and says where to find the address.
+
+**Tested on the live app**
+
+| Star | Result |
+|---|---|
+| WASP-62 | 1 planet: 4.41 days, 14.65 ± 0.70 Earth radii (published: 14.80) |
+| TOI-270 | 3 planets with the correct periods: 1.26 ± 0.06, 2.45 ± 0.09 and 2.11 ± 0.09 Earth radii (published: 1.28, 2.33, 2.00) |
+| L 98-59 | 3 planets kept, and the false 1.05-day signal rejected |
+| HD 23642 | rejected: these are two eclipsing stars |
+| a made-up name | a clear message, no crash |
+
+Each search took less than 20 seconds.
+
+**Learned:** Streamlit now uses a newer Python by default, so 3.12 must be chosen by
+hand.

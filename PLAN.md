@@ -68,7 +68,7 @@ phase: update `PROGRESS.md`, commit, push, and stop until I say OK.
       plain-English summary (e.g. "a planet about 2.3 times Earth's size
       orbiting every 4.1 days").
 - [x] Fast mode (BLS + quick fit) for the app; full MCMC only offline.
-- [ ] Deploy free (Streamlit Community Cloud or Hugging Face Spaces);
+- [x] Deploy free (Streamlit Community Cloud or Hugging Face Spaces);
       teach me each step. Tag `v0.1` if not done earlier.
 
 ## Phase 8 — Polish and release

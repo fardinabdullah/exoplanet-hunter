@@ -8,6 +8,7 @@ authors:
 version: 1.0.0
 date-released: "2026-12-25"
 license: MIT
+url: "https://exoplanet-hunter-tess.streamlit.app"
 repository-code: "https://github.com/fardinabdullah/exoplanet-hunter"
 keywords:
   - exoplanets
