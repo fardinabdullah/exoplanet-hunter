@@ -171,4 +171,7 @@ Community Cloud with the owner's GitHub account.
 
 **Done:** README, `CITATION.cff`, portfolio text in `docs/portfolio.md`.
 
-**Not done:** the `v1.0` tag and release wait until the app is online.
+**Released:** `v1.0` on 2026-12-25.
+
+**Still open:** the owner reports that the app is online. Its address is not in the
+README yet, and the live version has not been tested (issue 8).

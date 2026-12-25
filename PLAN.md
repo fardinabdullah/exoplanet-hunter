@@ -78,7 +78,7 @@ phase: update `PROGRESS.md`, commit, push, and stop until I say OK.
       that it was built with AI assistance.
 - [x] `CITATION.cff`, remove unused code, CI green.
 - [x] Short portfolio text for my Fiverr/Upwork scientific data gig.
-- [ ] Tag `v1.0` and create a GitHub Release.
+- [x] Tag `v1.0` and create a GitHub Release.
 
 ## Optional extensions (only after v1.0, ask me first)
 - [ ] Search a few TESS Objects of Interest (TOIs) that are not yet confirmed,
