@@ -223,3 +223,6 @@ Each search took less than 20 seconds.
 
 **Learned:** Streamlit now uses a newer Python by default, so 3.12 must be chosen by
 hand.
+
+**Released:** `v1.1` on 2026-12-25, with the check for neighbouring stars and the
+link to the live app.
