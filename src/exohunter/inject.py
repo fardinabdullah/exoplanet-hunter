@@ -101,6 +101,18 @@ def make_jobs(settings: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+def completeness(
+    table: pd.DataFrame, radius_edges: list[float], period_edges: list[float]
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return the recovered fraction and the count in each radius-period cell."""
+    bins = [np.array(radius_edges, float), np.array(period_edges, float)]
+    good = table[table["recovered"].astype(bool)]
+    total = np.histogram2d(table["radius"], table["period"], bins)[0]
+    hits = np.histogram2d(good["radius"], good["period"], bins)[0]
+    with np.errstate(invalid="ignore"):
+        return hits / total, total
+
+
 def upside_down(raw: LightCurve) -> LightCurve:
     """Mirror each sector around its median, so dips become bumps."""
     flux = raw.flux.copy()

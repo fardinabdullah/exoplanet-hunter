@@ -189,6 +189,12 @@ def vet(
     ]
 
 
+def overall(checks: list[Check]) -> str:
+    """Return the worst result of all checks: failed, unclear or passed."""
+    results = [check.status for check in checks]
+    return next((s for s in (FAIL, UNCLEAR) if s in results), PASS)
+
+
 def verdict(checks: list[Check]) -> str:
     """Return one honest sentence that sums up all checks."""
     failed = [c.name for c in checks if c.status == FAIL]

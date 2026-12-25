@@ -1,7 +1,8 @@
 """Download TESS light curves, star properties and published planet values.
 
-Data come from MAST (light curves and the TESS Input Catalog) and from the NASA
-Exoplanet Archive. Every answer is cached on disk, so a second run is offline.
+Data come from MAST (light curves and the TESS Input Catalog), from the NASA
+Exoplanet Archive and from ExoFOP (the list of TESS Objects of Interest). Every
+answer is cached on disk, so a second run is offline.
 """
 
 import json
@@ -13,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pandas as pd
 import requests
 from astropy.io import fits
 from requests.adapters import HTTPAdapter
@@ -25,6 +27,7 @@ log = logging.getLogger(__name__)
 MAST_API = "https://mast.stsci.edu/api/v0/invoke"
 MAST_FILES = "https://mast.stsci.edu/api/v0.1/Download/file"
 ARCHIVE_TAP = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
+TOI_LIST = "https://exofop.ipac.caltech.edu/tess/download_toi.php?output=csv"
 BTJD_OFFSET = 2_457_000  # TESS time (BTJD) = BJD - 2457000
 
 PLANET_COLUMNS = (
@@ -216,22 +219,26 @@ def find_light_curves(tic_id: int) -> list[dict[str, Any]]:
     return _cached_json(f"sectors_{tic_id}", fetch)
 
 
+def _save(path: Path, content: bytes) -> Path:
+    """Save a download under a temporary name first, so a broken one is never used."""
+    path.parent.mkdir(exist_ok=True)
+    partial = path.with_suffix(".part")
+    partial.write_bytes(content)
+    partial.replace(path)
+    return path
+
+
 def _download_file(uri: str) -> Path:
     """Download one file into the cache unless it is already there."""
     path = cache_dir() / "lightcurves" / uri.rsplit("/", 1)[-1]
     if path.exists():
         return path
-    path.parent.mkdir(exist_ok=True)
     log.info("downloading %s", path.name)
     response = _session().get(
         MAST_FILES, params={"uri": uri}, timeout=_settings()["timeout_seconds"]
     )
     response.raise_for_status()
-    # Write to a temporary name first, so a broken download is never reused.
-    partial = path.with_suffix(".part")
-    partial.write_bytes(response.content)
-    partial.replace(path)
-    return path
+    return _save(path, response.content)
 
 
 def read_light_curve(path: Path) -> LightCurve:
@@ -273,16 +280,20 @@ def choose_sectors(sectors: list[int], count: int, max_span: int) -> list[int]:
     return []
 
 
+def sectors_to_use(tic_id: int, max_sectors: int | None = None) -> list[int]:
+    """Return the sectors that the pipeline reads for this star."""
+    settings = _settings()
+    available = sorted(item["sector"] for item in find_light_curves(tic_id))
+    count = max_sectors or settings["max_sectors"]
+    return choose_sectors(available, count, settings["max_sector_span"])
+
+
 def get_light_curve(tic_id: int, max_sectors: int | None = None) -> LightCurve:
     """Download and join up to ``max_sectors`` sectors that are close in time."""
-    available = find_light_curves(tic_id)
-    if not available:
+    chosen = sectors_to_use(tic_id, max_sectors)
+    if not chosen:
         raise ValueError(f"TIC {tic_id} has no 2-minute SPOC light curve.")
-    settings = _settings()
-    uris = {item["sector"]: item["uri"] for item in available}
-    count = max_sectors or settings["max_sectors"]
-    chosen = choose_sectors(sorted(uris), count, settings["max_sector_span"])
-    return join([read_light_curve(_download_file(uris[s])) for s in chosen])
+    return join([read_light_curve(download_sector(tic_id, s)) for s in chosen])
 
 
 def download_sector(tic_id: int, sector: int) -> Path:
@@ -332,3 +343,19 @@ def get_published_planets(tic_id: int) -> list[dict[str, Any]]:
         return response.json()
 
     return _cached_json(f"planets_{tic_id}", fetch)
+
+
+def get_toi_table() -> pd.DataFrame:
+    """Return the public list of TESS Objects of Interest (TOIs) from ExoFOP.
+
+    The list changes often. The first download (about 4 MB) is kept, so that a
+    result can be repeated. Delete ``data/exofop_toi.csv`` to get a newer list.
+    """
+    path = cache_dir() / "exofop_toi.csv"
+    if not path.exists():
+        response = _session().get(TOI_LIST, timeout=_settings()["timeout_seconds"])
+        response.raise_for_status()
+        if not response.content.startswith(b"TIC ID"):
+            raise RuntimeError("ExoFOP did not send the TOI list. Please try later.")
+        _save(path, response.content)
+    return pd.read_csv(path, low_memory=False)

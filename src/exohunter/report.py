@@ -50,6 +50,23 @@ class StarResult:
     planets: list[PlanetResult]
 
 
+def examine(
+    cleaned: CleanResult,
+    signal: Signal,
+    others: list[Signal],
+    star: Star,
+    field: Field | None,
+    mcmc: bool,
+) -> PlanetResult:
+    """Fit and vet one signal while the transits of the ``others`` are hidden."""
+    width = load_config()["search"]["mask_width"]
+    curve = cleaned.curve.select(~transit_mask(cleaned.curve.time, others, width))
+    fit = (run_mcmc if mcmc else quick_fit)(curve, signal, star)
+    values = {k: summarise(v) for k, v in derived_samples(fit, star).items()}
+    checks = vet(curve, signal, fit, star, field, others)
+    return PlanetResult(signal, curve, fit, values, checks)
+
+
 def analyse(
     raw: LightCurve, star: Star, mcmc: bool = False, field: Field | None = None
 ) -> StarResult:
@@ -63,15 +80,10 @@ def analyse(
     """
     cleaned, searches = search_planets(raw)
     signals = [s.signal for s in searches if s.signal.detected]
-    width = load_config()["search"]["mask_width"]
     planets = []
     for signal in signals:
         others = [s for s in signals if s is not signal]
-        curve = cleaned.curve.select(~transit_mask(cleaned.curve.time, others, width))
-        fit = (run_mcmc if mcmc else quick_fit)(curve, signal, star)
-        values = {k: summarise(v) for k, v in derived_samples(fit, star).items()}
-        checks = vet(curve, signal, fit, star, field, others)
-        planets.append(PlanetResult(signal, curve, fit, values, checks))
+        planets.append(examine(cleaned, signal, others, star, field, mcmc))
     return StarResult(star, raw, cleaned, searches, planets)
 
 

@@ -56,3 +56,27 @@ impostors:
   - {tic_id: 117979694, period: 1.9784}
   - {tic_id: 459942762, period: 0.5864}
   - {tic_id: 44745077, period: 1.8756}
+
+# TESS Objects of Interest (TOIs) that nobody has confirmed yet. The rule was
+# written before looking at any light curve or result of these stars. We take every
+# TOI that fits, so nobody picks favourites, and we report every one of them.
+toi_candidates:
+  rule:
+    list_date: 2026-12-25     # day when the public ExoFOP list was downloaded
+    disposition: PC           # planet candidate: not confirmed and not rejected
+    period_days: [1, 13]      # so that two transits fit in one 27-day sector
+    # We must have found at least this part of similar fake planets: same cell of
+    # results/injection_recovery.csv, around a test star that is not smaller and not
+    # brighter. With fewer than 3 sectors the planet counts as smaller, by a factor
+    # (sectors / 3)^(1/4), because fewer transits give a weaker signal.
+    min_recovery: 0.8
+  list:
+    - {toi: 880.01, tic_id: 34077285}
+    - {toi: 883.01, tic_id: 123846039}
+    - {toi: 1718.01, tic_id: 257241363}
+    - {toi: 1783.01, tic_id: 229938290}
+    - {toi: 2123.01, tic_id: 105840719}
+    - {toi: 4451.01, tic_id: 23229805}
+    - {toi: 5088.01, tic_id: 234388232}
+    - {toi: 5708.01, tic_id: 335813325}
+    - {toi: 6058.01, tic_id: 144006874}

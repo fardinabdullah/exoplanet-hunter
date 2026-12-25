@@ -280,6 +280,19 @@ def run_mcmc(
     )
 
 
+def mid_transit_depth(fit: Fit, draws: int = 1000) -> np.ndarray:
+    """Return the depth in the middle of the transit, for some of the samples.
+
+    It is not exactly the radius ratio squared: a star is brightest at its centre,
+    so a planet blocks a little more light there and a little less near the edge.
+    """
+    rng = np.random.default_rng(load_config()["fit"]["seed"])
+    model = TransitModel(fit.data.half_width)
+    chosen = fit.samples[rng.integers(len(fit.samples), size=draws)]
+    # theta[0] is the mid-transit time, and theta[7] the flux out of transit.
+    return np.array([1 - model(theta, theta[:1])[0] / theta[7] for theta in chosen])
+
+
 def summarise(values: np.ndarray) -> tuple[float, float, float]:
     """Return the median, and the distances down and up to the 68% interval."""
     low, middle, high = np.percentile(values, [15.865, 50, 84.135])
