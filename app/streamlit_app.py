@@ -198,7 +198,10 @@ with st.form("search"):
 if query := st.session_state.get("query"):
     result = None
     try:
-        with st.spinner("Downloading and searching. This can take a minute or two..."):
+        with st.spinner(
+            "Downloading and searching. This can take a minute or two, and longer if "
+            "the star pulsates..."
+        ):
             result = run(*query)
     except ValueError as error:
         st.error(str(error), title="No result for this star")

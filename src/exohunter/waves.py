@@ -150,7 +150,8 @@ def find_waves(
     width = settings["bin_minutes"] / 1440
     most = settings["max_waves"] if most is None else most
     time, flux, _ = bin_time(time, flux, settings["bin_minutes"])
-    waves, lowest = Waves(*np.zeros((3, 0)), float(np.mean(time))), 0.0
+    none = np.array([])
+    waves, lowest = Waves(none, none, none, float(np.mean(time))), 0.0
     while len(waves) < most:
         freq, height = spectrum(time, flux - waves.light(time, width), width)
         slow, fast = settings["cycles_per_day"]
@@ -183,6 +184,6 @@ def remove_waves(
     time, flux, _ = bin_time(curve.time[use], curve.flux[use], minutes)
     level = 1 + fit_waves(time, flux, freq, minutes / 1440).light(curve.time)
     curve = replace(curve, flux=curve.flux / level, flux_err=curve.flux_err / level)
-    note = f"{len(freq)} sine waves of the star itself"
+    note = f"{len(freq)} sine wave{'s' if len(freq) > 1 else ''} of the star itself"
     log = [*cleaned.log, Step("remove waves", 0, len(curve), note)]
     return CleanResult(curve, cleaned.before, cleaned.trend * level, log)

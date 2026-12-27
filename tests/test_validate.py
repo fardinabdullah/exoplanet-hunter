@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 from helpers import fake_curve
 
+from exohunter import inject as injection
 from exohunter.download import Star
 from exohunter.inject import inject, is_recovered, orbit_and_duration, upside_down
 from exohunter.search import Signal
@@ -57,3 +58,27 @@ def test_upside_down_turns_dips_into_bumps():
     flipped = upside_down(raw)
     assert flipped.flux.max() == pytest.approx(1.01, abs=1e-4)
     assert flipped.flux.min() > 0.9999
+
+
+def test_without_planets_hides_every_transit():
+    raw = fake_curve([(3.0, 1.5, 0.12, 0.01)])
+    quiet = injection.without_planets(raw)
+    assert quiet.flux.min() > 0.995
+    assert len(quiet) > 0.9 * len(raw)
+
+
+def test_a_star_with_a_planet_gives_no_false_alarm(monkeypatch):
+    raw = fake_curve([(3.0, 1.5, 0.12, 0.01)])
+    monkeypatch.setattr(injection, "resolve", lambda name: 1)
+    monkeypatch.setattr(injection, "get_light_curve", lambda tic_id: raw)
+    assert not injection.false_alarm("star")["false_alarm"]
+
+
+def test_run_injection_finds_a_large_fake_planet(monkeypatch):
+    monkeypatch.setattr(injection, "resolve", lambda name: 1)
+    monkeypatch.setattr(injection, "get_star", lambda tic_id: SUN)
+    monkeypatch.setitem(injection._RAW, "star", fake_curve([]))
+    job = {"star": "star", "radius": 8.0, "period": 3.0, "phase": 0.4, "impact": 0.1}
+    row = injection.run_injection(job)
+    assert row["recovered"]
+    assert row["found_period"] == pytest.approx(3.0, rel=0.002)

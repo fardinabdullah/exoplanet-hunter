@@ -27,7 +27,7 @@ def without_planets(raw: LightCurve) -> LightCurve:
     _, searches = search_planets(raw)
     found = [s.signal for s in searches if s.signal.detected]
     width = load_config()["search"]["mask_width"]
-    return raw.select(~mask_of(raw, found, width))
+    return raw.select(~mask_of(raw.time, found, width))
 
 
 def orbit_and_duration(
